@@ -39,3 +39,20 @@ jobs:
           enable-cache: false
       - name: Verify native engine, installed CLI, GUI and worker
         run: uv run --no-project --managed-python --python 3.11.15 tools/verification/native.py ${{ matrix.plugin }} ${{ matrix.os }}
+      - name: Check packaging and rejection rules
+        run: uv run --locked --directory tools/packaging python -B test_packages.py
+      - name: Build candidate from verified inputs, unpack and run native checks
+        run: >-
+          uv run --locked --directory tools/packaging python -B candidates.py
+          ../../${{ matrix.plugin }} --variant both --fetch --verify --gui --dest ../../artifacts
+      - name: Retain only the candidate manifests and synthetic checks
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verification-${{ matrix.plugin }}-${{ matrix.os }}
+          path: |
+            artifacts/*/build.json
+            artifacts/*/files.json
+            artifacts/*/verification.json
+            artifacts/*/SHA256SUMS
+          retention-days: 1
+          if-no-files-found: error

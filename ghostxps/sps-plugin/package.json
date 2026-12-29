@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/project.test.mjs",
-    "pack:plugin": "bash build.sh",
-    "test:browser": "node tests/local-gui.mjs"
+    "pack:plugin": "npm run build && uv run --locked --directory ../../tools/packaging python -B candidates.py ../../ghostxps --variant sps",
+    "test:browser": "node tests/local-gui.mjs",
+    "pack:standalone": "npm run build && uv run --locked --directory ../../tools/packaging python -B candidates.py ../../ghostxps --variant standalone"
   }
 }

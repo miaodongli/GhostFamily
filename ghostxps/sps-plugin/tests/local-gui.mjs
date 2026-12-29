@@ -11,7 +11,7 @@ const path = join(root, 'dist/verification'),
   evidence = join(path, 'standalone')
 mkdirSync(evidence, { recursive: true })
 const scratch = mkdtempSync(join(path, 'native-'))
-const pkg = process.env.GHOSTXPS_GUI ? resolve(process.env.GHOSTXPS_GUI) : null
+const pkg = process.env.GHOSTFAMILY_TEST_ROOT ? resolve(process.env.GHOSTFAMILY_TEST_ROOT) : null
 const cli = spawn(pkg ? join(pkg, process.platform === 'win32' ? 'node.exe' : 'node') : process.execPath,
   ['local-gui.mjs', '--test-stdio', ...(pkg ? ['--bundled'] : [])], {
     cwd: pkg || root, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],

@@ -1,0 +1,26 @@
+# 不在客户电脑下载。CPython 来自 Astral 的 python-build-standalone。
+# 每个插件独立选取构建版和目标。候选包只从通过摘要校验的原生归档生成。
+[python."3.11.15+20260728"]
+abi = "cp311"
+[python."3.11.15+20260728".linux-x64]
+triple = "x86_64-unknown-linux-gnu"
+sha256 = "39dfd79560d9b0c22ce7d16bccc171ed93537331a8c26a8aebe960301621b65e"
+executable = "c0b74b270ea823c760917e64fbde1945e67ba739d97fa716a48a5b69e6505d62"
+[python."3.11.15+20260728".windows-x64]
+triple = "x86_64-pc-windows-msvc"
+sha256 = "64a804111830c5329bfc5a4d95d6cbcbb377caa2c02195101edf85d15fc53099"
+executable = "6765c6b1685c86877fabe14d82240f3fab2913a617a85e8d09e61dc40798013b"
+[python."3.11.15+20260728".macos-arm64]
+triple = "aarch64-apple-darwin"
+sha256 = "3f1839e06c8a0800ac31b35d1a633323dda11d34ad8f2ed9d70cc51c56793028"
+executable = "aaf189bf1730d36e2f683102a31c51395d6df2f45c587ebb874f417c97cccadc"
+
+[node."24.16.0".linux-x64]
+file = "node-v24.16.0-linux-x64.tar.gz"
+sha256 = "2faf6a387e9b62b888e21c54f01249fb27537ffecf1842f29f4c919d0a59a0ff"
+[node."24.16.0".windows-x64]
+file = "node-v24.16.0-win-x64.zip"
+sha256 = "edaca9bd58ec8e92037dac4e877d52f6b8f430b81c18b57e264b4e2fb111cd56"
+[node."24.16.0".macos-arm64]
+file = "node-v24.16.0-darwin-arm64.tar.gz"
+sha256 = "39189dab4eeb15706c424af0ac08a3044c9e48f7db12a7d77f6b7aafc7dd5df6"

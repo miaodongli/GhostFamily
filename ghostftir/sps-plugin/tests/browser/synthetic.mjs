@@ -39,7 +39,8 @@ export function project(values = [10, 20]) {
 }
 
 export async function setup(browser, { data = project(), appearance, width = 1366, height = 768,
-  source = process.env.GHOSTFTIR_PAGE || 'dist/index.html' } = {}) {
+  source = process.env.GHOSTFAMILY_TEST_ROOT ? resolve(process.env.GHOSTFAMILY_TEST_ROOT, 'index.html')
+    : process.env.GHOSTFTIR_PAGE || 'dist/index.html' } = {}) {
   const page = await browser.newPage({ viewport: { width, height } })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))

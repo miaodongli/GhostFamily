@@ -1,0 +1,26 @@
+schema = 1
+packager = "1.0.0"
+id = "ghostxps"
+engine = "0.1.0"
+python = "3.11.15+20260728"
+targets = ["linux-x64", "windows-x64", "macos-arm64"]
+frontend_licenses = []
+cli = "ghostxps"
+modules = [
+  "__init__", "__main__", "api", "avantage", "cli", "fitting",
+  "model", "output", "quantification", "readers", "reference", "vamas"
+]
+resources = ["data/edges.json"]
+notices = ["docs/reference.md"]
+[gui]
+node = "24.16.0"
+entry = "local-gui.mjs"
+files = ["local-gui.mjs", "worker-host.mjs"]
+
+[trim]
+version = "xps-1"
+omit = ["matplotlib/backends/web_backend/"]
+[components]
+scipy = ["scipy", "scipy.libs", "scipy-*.dist-info"]
+numpy-libs = ["numpy.libs"]
+pillow-libs = ["pillow.libs"]

@@ -1,0 +1,29 @@
+schema = 1
+packager = "1.0.0"
+id = "ghostftir"
+engine = "0.2.0"
+python = "3.11.15+20260728"
+targets = ["linux-x64", "windows-x64", "macos-arm64"]
+frontend_licenses = ["Phosphor.txt", "React.txt"]
+cli = "ghostftir.cli"
+modules = [
+  "__init__", "application", "baselines", "cli", "comparison", "core",
+  "detection", "export", "fitting", "host", "peaks", "preview", "processing",
+  "tasks", "templates", "readers/__init__", "readers/common", "readers/jcamp",
+  "readers/native", "readers/tables"
+]
+resources = []
+[adapters]
+windows = ["_windows"]
+posix = ["_posix"]
+
+[trim]
+version = "ftir-1"
+omit = [
+  "matplotlib/mpl-data/plot_directive/", "matplotlib/mpl-data/images/",
+  "matplotlib/backends/web_backend/", "matplotlib/testing/"
+]
+[components]
+scipy = ["scipy", "scipy.libs", "scipy-*.dist-info"]
+numpy-libs = ["numpy.libs"]
+pillow-libs = ["pillow.libs"]
