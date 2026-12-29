@@ -2,7 +2,7 @@
 
 支持 Linux x64、Windows x64 和 macOS Apple Silicon。在本机读取红外光谱，画原谱、做基线校正和寻峰、比较多条谱、按指定条件分峰。预览图用于看差异和检查计算。当前命令行独立运行，无需 SPS、图形桌面或云端服务。
 
-将[独立离线包](https://github.com/miaodongli/GhostFamily/releases)完整解压到专用目录。Linux 或 macOS 执行 `./ghostftir --version`，原生 Windows 执行 `.\ghostftir.cmd --version`。图形界面由 SPS 承载。下面示例使用插件目录内的开发环境，普通用户可直接用包内命令处理自己的任务。
+将[预发布离线包](https://github.com/miaodongli/GhostFamily/releases/tag/ghostftir-v1.0.1-rc.1)完整解压到专用目录。Linux 或 macOS 执行 `./ghostftir --version`，原生 Windows 执行 `.\ghostftir.cmd --version`。图形界面由 SPS 承载。下面示例使用插件目录内的开发环境，普通用户可直接用包内命令处理自己的任务。
 
 ## 这版怎样看宽带
 

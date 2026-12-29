@@ -4,7 +4,7 @@
 
 ## 图形界面与 SPS
 
-将[独立离线包](https://github.com/miaodongli/GhostFamily/releases)完整解压到专用目录。Linux 或 macOS 执行 `./ghostxps-gui`，原生 Windows 执行 `.\ghostxps-gui.cmd`。在本机浏览器打开终端显示的临时回环网址。保存工程后在终端按 Ctrl+C 退出。独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
+将[预发布离线包](https://github.com/miaodongli/GhostFamily/releases/tag/ghostxps-v0.1.0-rc.1)完整解压到专用目录。Linux 或 macOS 执行 `./ghostxps-gui`，原生 Windows 执行 `.\ghostxps-gui.cmd`。在本机浏览器打开终端显示的临时回环网址。保存工程后在终端按 Ctrl+C 退出。独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
 
 ## 从一个文件开始
 
