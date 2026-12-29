@@ -12,7 +12,8 @@ ADAPTERS = {"host.py", "_windows.py", "_posix.py", "cli.py"}
 NATIVE = {"fcntl", "msvcrt", "_winapi", "winreg", "pwd", "grp", "termios", "resource"}
 PLATFORM = {
     "os.getuid", "os.geteuid", "os.fork", "os.uname", "os.name", "sys.platform",
-    "signal.setitimer", "signal.SIGALRM", "ctypes.WinDLL", "os.chown",
+    "signal.setitimer", "signal.SIGALRM", "ctypes.WinDLL", "os.chown", "platform.system",
+    "platform.machine", "os.link",
 }
 MODULES = re.compile(r"""(?:\bfrom\s+|^\s*import\s+|\b(?:import|require)\(\s*)['"]([^'"\s]+)['"]""", re.M)
 FOREIGN = re.compile(r"(?i)(?:^|[\\/])(ghost[a-z0-9_-]+)[\\/](?:\.venv[^\\/]*|\.python|src|dist|sps-plugin|release)\b")
@@ -58,6 +59,8 @@ def validate_plugin(path):
             problems.append(f"{relative} {reason}")
 
         def check_string(value):
+            if value == "PYTHONPATH":
+                issue("不可覆盖导入路径")
             for plugin in FOREIGN.findall(value):
                 if plugin.lower() != name:
                     issue(f"引用相邻插件 {plugin}")
@@ -65,6 +68,10 @@ def validate_plugin(path):
                 if not value.startswith(("https://", "http://")):
                     issue("代码依赖个人目录")
 
+        # 同时识别拼接路径中的独立目录名，避免漏掉 join(base, '..', 'ghostbeta', 'dist')。
+        for literal in re.findall(r"""['"`](ghost[a-z0-9_]+)['"`]""", code, re.I):
+            if literal.lower() != name:
+                issue(f"引用其他插件目录 {literal}")
         if source.suffix != ".py":
             check_string(code)
             for spec in MODULES.findall(code):
@@ -78,11 +85,22 @@ def validate_plugin(path):
                     issue(f"未声明的前端包 {spec}")
             continue
         tree = ast.parse(code, str(relative))
+        aliases = {}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                aliases.update({a.asname: a.name for a in node.names if a.asname})
+            if isinstance(node, ast.ImportFrom) and not node.level:
+                for a in node.names:
+                    attr = f"{node.module}.{a.name}"
+                    if attr == "sys.path" or (source.name not in ADAPTERS and attr in PLATFORM):
+                        issue(f"行 {node.lineno} 平台或导入路径调用 {attr}")
+                    aliases[a.asname or a.name] = attr
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 check_string(node.value)
             if isinstance(node, ast.Attribute):
-                attr = ast.unparse(node)
+                head, sep, tail = ast.unparse(node).partition(".")
+                attr = aliases.get(head, head) + sep + tail
                 if attr == "sys.path" or (source.name not in ADAPTERS and attr in PLATFORM):
                     issue(f"行 {node.lineno} 平台或导入路径调用 {attr}")
             for module in python_imports(node):

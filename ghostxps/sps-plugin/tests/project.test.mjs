@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { runWorker, runtimeFor } from '../worker-host.mjs'
-import { readFile, mkdir } from 'node:fs/promises'
+import { readFile, readdir, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { setTimeout as wait } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { join, resolve } from 'node:path'
 import { createWorkspace } from '../src/project.mjs'
@@ -258,4 +259,39 @@ test('引擎与界面均拒绝错误参数和误用的参考查询，不改工�
   await assert.rejects(run('reference', { ev: 285, tolerance: 1 }))
   assert.equal(app.byId(), keep)
   assert.equal(app.jobs.size, 0)
+})
+
+test('运行中的 worker 超时或被取消后先退出再回收工作目录', async () => {
+  const base = await mkdtemp(join(work, '进程 验收-'))
+  const jobs = join(base, 'tasks')
+  const runner = join(base, 'slow.py')
+  const signal = join(base, 'started')
+  try {
+    await mkdir(jobs)
+    await writeFile(runner, [
+      'from pathlib import Path',
+      'import os, time',
+      "Path(__file__).with_name('started').write_text(str(os.getpid()))",
+      'time.sleep(60)',
+    ].join('\n'))
+    for (const kind of ['AbortError', 'TimeoutError']) {
+      const abort = new AbortController()
+      const timeout = kind === 'TimeoutError' ? 3000 : 15000
+      const child = runWorker({ ...runtime, runner }, jobs, {}, [], abort.signal, timeout)
+      const result = assert.rejects(child, { name: kind })
+      if (kind === 'AbortError') {
+        for (let i = 0; i < 200 && !(await readdir(base)).includes('started'); i++)
+          await wait(25)
+        abort.abort()
+      }
+      await result
+      const pid = Number(await readFile(signal, 'utf8'))
+      assert(Number.isInteger(pid) && pid > 0 && pid !== process.pid)
+      assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' })
+      assert.deepEqual(await readdir(jobs), [])
+      await rm(signal)
+    }
+  } finally {
+    await rm(base, { recursive: true, force: true })
+  }
 })

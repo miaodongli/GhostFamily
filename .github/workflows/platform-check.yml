@@ -38,7 +38,7 @@ jobs:
           version: '0.12.0'
           enable-cache: false
       - name: Verify native engine, installed CLI, GUI and worker
-        run: uv run --no-project --managed-python --python 3.11.15 tools/verification/native.py ${{ matrix.plugin }} ${{ matrix.os }}
+        run: uv run --no-project --managed-python --directory ${{ matrix.plugin }} ../tools/verification/native.py ${{ matrix.plugin }} ${{ matrix.os }}
       - name: Check packaging and rejection rules
         run: uv run --locked --directory tools/packaging python -B test_packages.py
       - name: Build candidate from verified inputs, unpack and run native checks

@@ -24,6 +24,6 @@ omit = [
   "matplotlib/backends/web_backend/", "matplotlib/testing/"
 ]
 [components]
-scipy = ["scipy", "scipy.libs", "scipy-*.dist-info"]
-numpy-libs = ["numpy.libs"]
-pillow-libs = ["pillow.libs"]
+scipy = { source = "scipy", roots = ["scipy", "scipy.libs", "scipy-*.dist-info"] }
+numpy-libs = { source = "numpy", roots = ["numpy.libs"] }
+pillow-libs = { source = "pillow", roots = ["pillow.libs"] }

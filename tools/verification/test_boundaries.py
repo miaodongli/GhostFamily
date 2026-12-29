@@ -31,13 +31,19 @@ class Boundaries(unittest.TestCase):
                 "from ghostbeta import fit", "import fcntl", "import unknownlib",
                 "import sys; sys.path.insert(0, 'x')", "import os; print(os.getuid())",
                 "path='../ghostbeta/.venv/bin/python'",
+                "from pathlib import Path; other=Path('..')/'ghostbeta'/'dist'",
+                "from os import getuid as uid; print(uid())",
+                "import sys as system; print(system.platform)",
+                "from sys import path as modules; modules.insert(0, 'elsewhere')",
+                "import os; os.environ['PYTHONPATH'] = 'elsewhere'",
                 "from importlib import import_module; import_module('ghostbeta.core')",
             ):
                 with self.subTest(snippet=snippet), self.assertRaises(ValueError):
                     target.write_text(snippet)
                     validate(base)
             target.write_text("import math")
-            for value in ("import x from '../../ghostbeta/src/main.ts'", "import 'unlisted'"):
+            for value in ("import x from '../../ghostbeta/src/main.ts'", "import 'unlisted'",
+                          "const dist = join(base, '..', 'ghostbeta', 'dist')"):
                 with self.subTest(value=value), self.assertRaises(ValueError):
                     (plugin / "build.mjs").write_text(value)
                     validate(base)

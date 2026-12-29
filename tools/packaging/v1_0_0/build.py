@@ -14,15 +14,22 @@ from .payload import compose
 from .tree import canonical, check, check_archive, read, tree_id
 
 
-def components(recipe, site, manifest, target):
+def component_id(target, python, abi, source_hash, files):
+    return sha(canonical([target, python, abi, source_hash, tree_id(files)]))
+
+
+def components(recipe, site, manifest, target, assets):
     # 聚合相互独立的根，不从其他插件推断必需依赖。
-    proposals = {"interpreter": ["python/python.exe" if target == "windows-x64" else "python/bin"]}
-    for label, roots in recipe["components"].items():
-        proposals[label] = [str(site / root) for root in roots]
+    interpreter = "python/python.exe" if target == "windows-x64" else "python/bin"
+    proposals = {"interpreter": ("cpython", [interpreter])}
+    inputs = {asset.name: asset.sha256 for asset in assets}
+    for label, spec in recipe["components"].items():
+        check(label not in proposals and spec["source"] in inputs, "组件来源未声明或命名冲突")
+        proposals[label] = spec["source"], [str(site / root) for root in spec["roots"]]
     actual = {r["path"] for r in manifest}
     used = set()
     result = {}
-    for label, roots in proposals.items():
+    for label, (source, roots) in proposals.items():
         matches = sorted(p for p in actual if any(
             fnmatch.fnmatchcase(p, root) and p.count("/") == root.count("/") for root in roots))
         if not matches:
@@ -34,7 +41,8 @@ def components(recipe, site, manifest, target):
         used.update(names)
         result[label] = {
             "roots": matches,
-            "digest": sha(canonical([target, recipe["python"], tree_id(subset)])),
+            "source": source, "sourceSha256": inputs[source],
+            "digest": component_id(target, recipe["python"], "cp311", inputs[source], subset),
             "bytes": sum(i.get("size", 0) for i in subset),
             "entries": len(subset),
         }
@@ -77,7 +85,7 @@ def emit(args, project, recipe, assets, executable, revision, temp):
         "treeSha256": tree_id(files), "manifestSha256": digest(manifest_file),
         "archive": archive.name, "sha256": digest(archive), "bytes": archive.stat().st_size,
         "unpackedBytes": tree.size, "entries": len(files),
-        "components": components(recipe, site, files, target),
+        "components": components(recipe, site, files, target, assets),
         "checks": {"inputHashes": "passed", "wheelRecords": "passed",
                    "archiveVsManifest": "passed", "native": "see verification.json",
                    "spsHost": "not_tested"},

@@ -43,7 +43,7 @@ def environment(folder):
     return env
 
 
-def sandbox(folder, package):
+def sandbox(folder, package, mounts=None):
     # 本地 Linux 对照 v1 挂载布局。无网络、无用户目录、无系统 Python。
     args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
             "--dev-bind", "/dev/null", "/dev/null", "--dev-bind", "/dev/urandom", "/dev/urandom",
@@ -56,16 +56,21 @@ def sandbox(folder, package):
     ))
     for path in paths:
         args.extend(["--ro-bind", path, path])
-    args.extend(["--ro-bind", str(package), "/plugin", "--bind", str(folder), "/job",
+    args.extend(["--ro-bind", str(package), "/plugin"])
+    for rel, source in (mounts or {}).items():
+        args.extend(["--ro-bind", str(source), "/plugin/" + str(safe(rel))])
+    args.extend(["--bind", str(folder), "/job",
                  "--symlink", "job", "/tmp", "--remount-ro", "/", "--chdir", "/job", "--"])
     return args
 
 
 class Trial:
-    def __init__(self, root, work, build, isolate):
+    def __init__(self, root, work, build, isolate, mounts=None):
+        self.mounts = mounts
         self.root, self.work, self.build = root, work, build
         self.isolate = isolate
         self.calls = 0
+        self.probed = 0
         self.observations = {}
         self.standalone = build["variant"] == "standalone"
         self.python = "python/python.exe" if os.name == "nt" else "python/bin/python3.11"
@@ -76,7 +81,7 @@ class Trial:
         base = Path("/plugin") if self.isolate else self.root
         command = [str(base / name), *args]
         if self.isolate:
-            command = sandbox(cwd, self.root) + command
+            command = sandbox(cwd, self.root, self.mounts) + command
         elif sys.platform == "darwin" and shutil.which("sandbox-exec"):
             command = ["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)", *command]
         env = environment(Path("/job") if self.isolate else cwd)
@@ -93,12 +98,42 @@ class Trial:
         return self.call(self.build["plugin"] + self.suffix, args, self.work, data, ok=ok)
 
     def worker(self, request, inputs=()):
+        result = self._request(request, inputs, probe=False)
+        # 未提供 OS 网络隔离的平台，再用同一包内解释器执行同一请求。
+        # audit hook 检测 Python 层的联网、外部程序调用，不声称覆盖原生系统调用。
+        if not self.isolate and not (sys.platform == "darwin" and shutil.which("sandbox-exec")):
+            other = self._request(request, inputs, probe=True)
+            check(set(result) == set(other), "审计重放的回执结构不同")
+            self.probed += 1
+        return result
+
+    def _request(self, request, inputs, probe):
         with tempfile.TemporaryDirectory(dir=self.work) as job:
             folder = Path(job)
             for i, content in enumerate(inputs):
                 (folder / f"input-{i}").write_bytes(content)
             (folder / "request.json").write_bytes(json.dumps(request).encode())
-            if self.standalone:
+            if probe:
+                script = r"""import runpy, sys
+events = []
+def audit(name, args):
+    # Matplotlib 可选的本机字体查询。仅允许已核对的程序和固定参数。
+    if name == 'subprocess.Popen' and sys.platform in {'linux', 'darwin'}:
+        if args[0] == 'fc-list' and args[1] in (['fc-list', '--help'], ['fc-list', '--format=%{file}\\n']):
+            return
+        if sys.platform == 'darwin' and args[:2] == ('system_profiler', ['system_profiler', '-xml', 'SPFontsDataType']):
+            return
+    if name in {'socket.connect','socket.sendto','socket.getaddrinfo','socket.gethostbyname',
+                'socket.connect_ex','subprocess.Popen','os.system'}:
+        events.append(name)
+        raise RuntimeError('Unexpected external operation')
+sys.addaudithook(audit)
+runpy.run_path(sys.argv[1], run_name='__main__')
+assert not events, events
+"""
+                self.call(self.python, ["-I", "-B", "-X", "utf8", "-c", script,
+                                        str(self.root / "runner.py")], folder)
+            elif self.standalone:
                 self.call("worker" + self.suffix, [], folder)
             elif self.isolate:
                 self.call("run", [], folder)
@@ -110,7 +145,12 @@ class Trial:
             return reply
 
     def check_runtime(self):
-        check(digest(self.root / self.python) == self.build["interpreterSha256"], "错误的解释器")
+        executable = self.root / self.python
+        for rel, source in (self.mounts or {}).items():
+            if executable.is_relative_to(self.root / rel):
+                executable = source / executable.relative_to(self.root / rel)
+                break
+        check(digest(executable) == self.build["interpreterSha256"], "错误的解释器")
         module = self.build["plugin"]
         script = """import sys, importlib.metadata as md, json, pathlib, socket
 assert sys.flags.isolated and sys.dont_write_bytecode
@@ -140,22 +180,22 @@ print(json.dumps([mods[0].__version__,{n:md.version(n) for n in sys.argv[2:]}]))
                   "Node 版本不一致")
 
 
-def exercise(package, build, project, sandboxed, work):
+def exercise(package, build, project, sandboxed, work, mounts=None):
     system, cpu, _ = HOSTS[build["target"]]
     check((sys.platform, platform.machine().lower()) == (system, cpu.lower()), "必须原生验收")
     check(build["plugin"] == project.name, "插件与验证器不匹配")
     check(not sandboxed or sys.platform == "linux", "仅 Linux 使用 bwrap")
-    ctx = Trial(package, work, build, sandboxed)
+    ctx = Trial(package, work, build, sandboxed, mounts)
     ctx.check_runtime()
     test = project / "sps-plugin/tests/candidate.py"
     runpy.run_path(str(test))["verify"](ctx)
     return {"plugin": build["plugin"], "target": build["target"], "variant": build["variant"],
             "revision": build["revision"], "sha256": build["sha256"], "treeSha256": build["treeSha256"],
             "native": "passed", "calls": ctx.calls, "synthetic": ctx.observations,
-            "environment": "isolated", "spsHost": "not_tested",
+            "environment": "isolated", "spsHost": "not_tested", "workersReplayed": ctx.probed,
             "network": "bwrap-unshare-all" if sandboxed else (
                 "sandbox-exec deny network" if sys.platform == "darwin" and shutil.which("sandbox-exec")
-                else "import-audit-only")}
+                else "python-audit-imports-and-workers")}
 
 
 def verify(directory, project, isolate, gui=False):
@@ -171,6 +211,11 @@ def verify(directory, project, isolate, gui=False):
             env = dict(os.environ, GHOSTFAMILY_TEST_ROOT=str(target))
             subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", script, project.name],
                            env=env, cwd=project, check=True, timeout=300)
+            launcher = project / "sps-plugin/tests/bundled_gui.py"
+            if launcher.is_file():
+                subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", launcher, target],
+                               cwd=work, check=True, timeout=100)
+                report["nativeGuiLauncher"] = "passed"
             report["gui"] = "passed"
         check({p.relative_to(target).as_posix() for p in target.rglob("*")} ==
               {row["path"] for row in files}, "运行期间修改了离线包的目录树")

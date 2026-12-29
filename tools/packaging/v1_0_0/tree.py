@@ -19,6 +19,9 @@ DENY = {".git", ".python", ".env", ".venv", "node_modules", "__pycache__",
         "tests", "test", "examples", ".validation", "verification", ".sps-installed.json"}
 FORBIDDEN = {".vgp", ".vgd", ".vms", ".npl", ".jdx", ".spa", ".spc", ".xlsx",
              ".xls", ".csv", ".pyc", ".pyo", ".whl", ".pth", ".pfx", ".key", ".pem", ".env"}
+HOME_PATH = re.compile(
+    rb"(?i)(?<![a-z0-9_.-])(?:/(?:home|Users)/[\w.-]+/|/mnt/[a-z]/|[a-z]:\\+users\\+[\w.-]+\\+)"
+)
 PRIVATE = re.compile(rb"(?:\bgh[pousr]_[\w]{20,}|github_pat_[\w]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY)")
 
 
@@ -74,12 +77,12 @@ class Tree:
             if not element.parts:
                 continue
             key = str(element)
-            check(not any(p.casefold() in DENY for p in element.parts), f"非运行目录 {key}")
+            check(not any(p.casefold() in DENY or p.casefold().startswith(".venv") for p in element.parts), f"非运行目录 {key}")
             check(key not in self.files and self.names.setdefault(key.casefold(), key) == key,
                   f"文件目录冲突 {key}")
             self.dirs.add(key)
 
-    def add(self, path, data, executable=False):
+    def add(self, path, data, executable=False, *, locked_input=False):
         rel = safe(path)
         key = str(rel)
         if rel.parent.parts:
@@ -88,7 +91,10 @@ class Tree:
         check(rel.name.casefold() not in DENY and rel.suffix.lower() not in FORBIDDEN,
               f"非运行文件 {key}")
         check(not any(s in data for s in self.private), f"本机路径进入 {key}")
-        if rel.suffix.lower() in {".json", ".html", ".js", ".mjs", ".cmd", ".py", ".toml", ""}:
+        # 上游签入锁的二进制可能包含上游编译机的路径。仍逐文件检查本机路径。
+        if not locked_input:
+            check(not HOME_PATH.search(data), f"用户目录进入 {key}")
+        if not locked_input or rel.suffix.lower() in {".json", ".html", ".js", ".mjs", ".cmd", ".py", ".toml", ""}:
             check(not PRIVATE.search(data), f"敏感信息 {key}")
         self.size += len(data)
         check(self.size <= MAX_EXPANDED and len(self.names) < MAX_FILES, "超出归档限额")

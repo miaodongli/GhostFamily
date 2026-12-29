@@ -21,6 +21,6 @@ files = ["local-gui.mjs", "worker-host.mjs"]
 version = "xps-1"
 omit = ["matplotlib/backends/web_backend/"]
 [components]
-scipy = ["scipy", "scipy.libs", "scipy-*.dist-info"]
-numpy-libs = ["numpy.libs"]
-pillow-libs = ["pillow.libs"]
+scipy = { source = "scipy", roots = ["scipy", "scipy.libs", "scipy-*.dist-info"] }
+numpy-libs = { source = "numpy", roots = ["numpy.libs"] }
+pillow-libs = { source = "pillow", roots = ["pillow.libs"] }

@@ -50,7 +50,7 @@ def add_python(tree, path, windows, executable_digest):
                     continue
             else:
                 continue
-            tree.add(key, ar.extractfile(member).read(), key == binary)
+            tree.add(key, ar.extractfile(member).read(), key == binary, locked_input=True)
     check(binary in tree.files and sha(tree.files[binary][1]) == executable_digest,
           "解释器与已批准的构建不符")
     check(license_path in tree.files and str(lib / "os.py") in tree.files, "标准库或许可缺失")
@@ -102,7 +102,7 @@ def add_wheel(tree, site, asset, archive, omit):
             check(h == "sha256=" + value and int(size) == len(data), f"RECORD 不一致 {path}")
             if license_file(path) and path.parts[0] == info:
                 has_license = True
-            tree.add(site / path, data)
+            tree.add(site / path, data, locked_input=True)
     check(has_license and str(site / info / "METADATA") in tree.files,
           f"运行依赖缺少许可或元数据 {asset.name}")
 
@@ -117,8 +117,8 @@ def add_node(tree, asset, file, windows):
         with tarfile.open(file, "r:*") as src:
             data = src.extractfile(prefix + "/bin/node").read()
             license_data = src.extractfile(prefix + "/LICENSE").read()
-    tree.add("node.exe" if windows else "node", data, True)
-    tree.add("licenses/Node.txt", license_data)
+    tree.add("node.exe" if windows else "node", data, True, locked_input=True)
+    tree.add("licenses/Node.txt", license_data, locked_input=True)
 
 
 def launcher(tree, name, windows, command):

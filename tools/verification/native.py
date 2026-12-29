@@ -25,14 +25,15 @@ def verify(name, target):
         raise ValueError("invalid project")
     actual = sys.platform, platform.machine().lower()
     print(name, actual, platform.python_version(), flush=True)
-    if actual != HOSTS[target] or platform.python_version() != "3.11.15":
+    version = (package / ".python-version").read_text(encoding="utf-8").strip()
+    if actual != HOSTS[target] or platform.python_version() != version:
         raise RuntimeError("Wrong interpreter or native platform")
     if os.getenv("GITHUB_ACTIONS") and any(
         p != package and (p / "sps-plugin").exists() for p in ROOT.glob("ghost*")
     ):
         raise RuntimeError("Expected an isolated checkout")
     env = package / ".venv"
-    if env.exists():
+    if env.exists() or env.is_symlink() or os.environ.get("UV_PROJECT_ENVIRONMENT"):
         raise RuntimeError("Use a new checkout, leave existing environments intact")
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     verify = ROOT / "tools/verification"
