@@ -1,6 +1,13 @@
 name: Native plugin verification
 on:
   workflow_dispatch:
+    inputs:
+      plugin:
+        description: 选择一个插件或同时验证全部官方插件
+        type: choice
+        required: true
+        default: all
+        options: [all, ghostftir, ghostxps]
 
 permissions:
   contents: read
@@ -13,7 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [ghostftir, ghostxps]
+        plugin: >-
+          ${{ fromJSON(inputs.plugin == 'ghostftir' && '["ghostftir"]' ||
+                      inputs.plugin == 'ghostxps' && '["ghostxps"]' ||
+                      '["ghostftir","ghostxps"]') }}
         os: [ubuntu-24.04, windows-2025, macos-15]
     env:
       PYTHONUTF8: '1'

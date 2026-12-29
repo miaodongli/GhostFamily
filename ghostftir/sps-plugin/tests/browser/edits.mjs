@@ -97,11 +97,30 @@ test('对话框显示多个值，JSON 只改 B，普通框同步并保留其它�
 
 test('改选不带入批量草稿，重新全选保留各自峰距，空闲无事件风暴', async t => {
   const ui = await fixture(t)
-  await ui.field('最小峰距').fill('70')
+  const spacing = ui.field('最小峰距')
+  await spacing.fill('70')
+  assert.equal(await spacing.inputValue(), '70')
+  // 首次绘出单选工具栏时就应显示 B 的条件，不能等下一次刷新才丢弃批量草稿。
+  await spacing.evaluate(input => {
+    const bar = input.closest('.targets')
+    const a = bar.querySelector('[aria-label="计算样品 A"]')
+    window.selectionValues = []
+    window.selectionObserver = new MutationObserver(() => {
+      if (!a.checked && !bar.querySelector('.spacing-hint')) window.selectionValues.push(input.value)
+    })
+    window.selectionObserver.observe(bar, { childList: true, subtree: true, attributes: true })
+  })
   await ui.field('计算样品 A').uncheck()
-  assert.equal(await ui.field('最小峰距').inputValue(), '20')
+  assert.equal(await spacing.inputValue(), '20')
+  const values = await spacing.evaluate(() => {
+    window.selectionObserver.disconnect()
+    return window.selectionValues
+  })
+  assert(values.length && values.every(value => value === '20'), JSON.stringify(values))
   await ui.btn('全选').click()
   await ui.settle()
+  assert.equal(await spacing.inputValue(), '')
+  assert.equal(await spacing.getAttribute('placeholder'), '多个值')
   await ui.clear()
   await peakDialog(ui)
   await ui.btn('应用并计算').click()

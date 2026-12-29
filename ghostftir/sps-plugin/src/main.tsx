@@ -192,11 +192,14 @@ function parseAdvanced(text: string): Record<string, unknown> | undefined {
 
 // Omission is meaningful: the project retains each sample's own conditions.
 function usePeakSpacing(ids: string[], advanced?: Record<string, unknown>) {
-  const [draft, edit] = useState<string>()
+  const [pending, setPending] = useState<{ doc: typeof P.doc; source: string; value: string }>()
   const values = ids.map(id => P.jobs.get(id)?.config.peaks?.min_spacing ?? P.spacing(id))
   const mixed = values.some(n => n !== values[0])
-  const source = ids.join('/') + ':' + values.join('/')
-  useEffect(() => edit(undefined), [P.doc, source])
+  const source = JSON.stringify([ids, values])
+  // 工程或目标变化时，本次渲染就不能再显示或提交旧草稿。切回原选择也不恢复旧值。
+  const draft = pending?.doc === P.doc && pending.source === source ? pending.value : undefined
+  if (pending && draft === undefined) setPending(undefined)
+  const edit = (value?: string) => setPending(value === undefined ? undefined : { doc: P.doc, source, value })
   const override = advanced ? (advanced.minSpacing ?? draft) : draft
   const value = override === undefined ? (mixed ? '' : String(values[0] ?? 0)) : String(override)
   const valid = (value === '' && mixed) || (value !== '' && Number.isFinite(+value) && +value >= 0)
