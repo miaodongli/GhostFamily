@@ -264,3 +264,4 @@ def baseline(s: Spectrum, *, method="auto", protect=None, anchors=None, lam=1e6,
     params = {"method": method, "recipe": recipe}
     return BaselineResult(s.derive(corrected, op="baseline", params=params),
                           s.derive(bg, op="background", params=params), diagnostics)
+

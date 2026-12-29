@@ -177,3 +177,4 @@ def test_auto_skips_edge_band_with_insufficient_support():
     diag = baseline(s).diagnostics
     assert diag["auto_regions"] == []
     assert "baseline_edge_band" in diag["warnings"]
+

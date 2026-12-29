@@ -176,3 +176,4 @@ def test_peak_qc_and_invalid_filters():
                     {"region": [0, 4]}, {"polarity": "unknown"}]:
         with pytest.raises(AnalysisError):
             detect_peaks(s, **options)
+
