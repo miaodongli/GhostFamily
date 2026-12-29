@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const { chromium } = require(process.env.SPS_PLAYWRIGHT || 'playwright')
 export const root = fileURLToPath(new URL('../../', import.meta.url))
-export const launch = () => chromium.launch({ headless: true, executablePath: process.env.TEST_CHROME })
+export const launch = () => chromium.launch({ headless: true, executablePath: process.env.TEST_CHROME, channel: process.env.GHOST_BROWSER })
 
 // Entirely synthetic. No SPS installation, filesystem importer, model or scientific worker.
 export function project(values = [10, 20]) {

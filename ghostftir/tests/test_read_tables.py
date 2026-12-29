@@ -153,7 +153,7 @@ def test_workbook_formulas_are_not_measurements(tmp_path):
 @pytest.mark.parametrize("tag", ["Reflectance", "反射率", "%R", "Interferogram", "Single Beam"])
 def test_explicit_kind_never_relabels_known_non_spectra(tmp_path, tag):
     path = tmp_path / "bad.csv"
-    path.write_text(f"WN,{tag}\n5,1\n6,2\n9,4\n")
+    path.write_text(f"WN,{tag}\n5,1\n6,2\n9,4\n", encoding="utf-8")
     with pytest.raises(AnalysisError) as err:
         read_spectra(path, kind="absorbance")
     assert err.value.code == "unsupported_intensity"

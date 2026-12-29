@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc -p . && node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "pack:plugin": "npm run build && python3 -I -B package_plugin.py"
+    "pack:plugin": "npm run build && python3 -I -B package_plugin.py",
+    "test:browser": "node --test tests/browser/edits.mjs tests/browser/appearance.mjs"
   },
   "devDependencies": {
     "@phosphor-icons/react": "2.1.10",

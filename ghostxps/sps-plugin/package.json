@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/project.test.mjs",
-    "pack:plugin": "bash build.sh"
+    "pack:plugin": "bash build.sh",
+    "test:browser": "node tests/local-gui.mjs"
   }
 }

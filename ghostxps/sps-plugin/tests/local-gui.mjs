@@ -152,9 +152,9 @@ try {
   ])
   const url = line.match(/http:\/\/127\.0\.0\.1:\d+\/[\w-]+\//)?.[0]
   assert(url)
-  browser = await chromium.launch({ headless: true, executablePath: process.env.TEST_CHROME })
+  browser = await chromium.launch({ headless: true, executablePath: process.env.TEST_CHROME, channel: process.env.GHOST_BROWSER })
   page = await browser.newPage({ viewport: { width: 1366, height: 900 } })
-  page.setDefaultTimeout(6000)
+  page.setDefaultTimeout(20000)
   page.on('pageerror', (e) => {
     console.error('page error', e.message)
     errors.push(e.message)

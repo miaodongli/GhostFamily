@@ -24,7 +24,7 @@ def cli(tmp_path):
     def command(*args, status=0, data=None):
         r = subprocess.run([CLI,*args], env=env, cwd=tmp_path, capture_output=True,
                            input=json.dumps(data) if data is not None else None,
-                           text=True, timeout=30)
+                           text=True, encoding="utf-8", timeout=30)
         assert r.returncode == status, (r.stdout, r.stderr)
         assert "private-sentinel" not in r.stdout + r.stderr
         assert "0.6876289" not in r.stdout + r.stderr
@@ -134,7 +134,11 @@ def audit(event, args):
     if event in ("socket.connect", "socket.getaddrinfo", "socket.sendto"):
         network.append(event)
     if event == "open" and isinstance(args[0], (str, bytes)):
-        path = Path(os.fsdecode(args[0])).absolute()
+        raw = os.fsdecode(args[0])
+        # Windows 依赖库打开空设备时只给出裸设备名 nul，不能把它展开为工作目录内的文件。
+        if os.name == "nt" and raw.casefold() == os.devnull.casefold() and args[1] is None:
+            return
+        path = Path(raw).absolute()
         if path.parent == work:
             access.append((path.name, args[1]))
 sys.addaudithook(audit)
@@ -151,5 +155,5 @@ assert access == [("allowed.csv", "r")], access
 assert not network
 """
     proc = subprocess.run([sys.executable, "-c", probe], env=cli.env, cwd=tmp_path,
-                          capture_output=True, text=True, timeout=30)
+                          capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert proc.returncode == 0, proc.stderr

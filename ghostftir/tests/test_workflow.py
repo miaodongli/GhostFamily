@@ -43,7 +43,7 @@ def test_five_spectra_installed_workflow(tmp_path, monkeypatch):
 
     def command(*args):
         p = subprocess.run([CLI, *args], env=env, cwd=tmp_path, capture_output=True,
-                           text=True, timeout=30)
+                           text=True, encoding="utf-8", timeout=30)
         assert p.returncode == 0, (p.stdout, p.stderr)
         return json.loads(p.stdout)
 

@@ -49,6 +49,9 @@ def verify(name, target):
         run(npm, "ci", "--no-audit", "--no-fund", cwd=plugin)
     run(npm, "run", "build", cwd=plugin)
     run(python, "-I", "-B", "-X", "utf8", "tests/native.py", cwd=plugin)
+    verify = ROOT / "tools/verification"
+    run(npm, "ci", "--no-audit", "--no-fund", "--ignore-scripts", cwd=verify)
+    run(python, "-I", "-B", "-X", "utf8", verify / "gui.py", name, cwd=ROOT)
 
 
 if __name__ == "__main__":
