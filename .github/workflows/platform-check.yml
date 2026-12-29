@@ -1,0 +1,41 @@
+name: Native plugin verification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: ${{ matrix.plugin }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [ghostftir, ghostxps]
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      UV_NO_PROGRESS: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ${{ matrix.plugin }}
+            tools
+            licenses
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.16.0'
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: '0.12.0'
+          enable-cache: false
+      - name: Verify native engine, installed CLI, GUI and worker
+        run: uv run --no-project --managed-python --python 3.11.15 tools/verification/native.py ${{ matrix.plugin }} ${{ matrix.os }}

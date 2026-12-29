@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import math
 from pathlib import Path
 import struct
@@ -14,7 +15,6 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 version = json.loads((root / "sps.json").read_text())["version"]
 evidence = root / "dist" / f"verification-{version}"
-evidence.mkdir(exist_ok=True)
 old = root / "dist/ghostftir-1.0.0.tar.gz"
 candidate = root / f"dist/ghostftir-{version}.tar.gz"
 
@@ -31,24 +31,26 @@ def inspect(path):
                 for m in archive}
 
 
-def run(plugin, work, op, params):
+def run(plugin, work, op, params, *, interpreter=None):
     work.mkdir()
     (work / "request.json").write_text(json.dumps(dict(operation=op, params=params)))
     env = dict(HOME=str(work), MPLCONFIGDIR=str(work / "mpl"), MPLBACKEND="Agg",
                OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", LANG="C.UTF-8")
-    subprocess.run([plugin / "python/bin/python3.11", "-I", "-B", plugin / "runner.py"],
+    if os.name == "nt":
+        env.update(SystemRoot=os.environ["SystemRoot"], USERPROFILE=str(work), TEMP=str(work), TMP=str(work))
+    subprocess.run([interpreter or plugin / "python/bin/python3.11", "-I", "-B", "-X", "utf8", plugin / "runner.py"],
                    env=env, cwd=work, check=True, timeout=45)
-    response = json.loads((work / "response.json").read_text())
+    response = json.loads((work / "response.json").read_bytes())
     assert "error" not in response, response.get("error")
     assert response["engine"] == "0.2.0"
     return response
 
 
-def smoke(plugin, work):
+def smoke(plugin, work, *, interpreter=None):
     x = list(range(400, 4001, 2))
     y = [0.1 + 0.6 * math.exp(-((v - 1738) / 15) ** 2) + 0.4 * math.exp(-((v - 1512) / 22) ** 2) for v in x]
     raw = dict(id="A", x=x, y=y, unit="absorbance", meta={"source_sha256": "0" * 64}, history=[])
-    result = run(plugin, work / "peaks", "peaks", dict(raw=raw, config={"peaks": {"min_spacing": 20}}))
+    result = run(plugin, work / "peaks", "peaks", dict(raw=raw, config={"peaks": {"min_spacing": 20}}), interpreter=interpreter)
     sample = result["sample"]
     positions = [p["position"] for p in sample["peaks"] if p["selected"]]
     assert sorted(positions) == [1512, 1738], positions
@@ -56,7 +58,7 @@ def smoke(plugin, work):
     print("synthetic peaks", positions, "spacing", sample["config"]["peaks"]["min_spacing"])
     for fmt in ("csv", "png", "xlsx"):
         params = dict(samples=[dict(raw=raw, analysis=sample)], format=fmt, table="peaks", view="raw")
-        data = base64.b64decode(run(plugin, work / fmt, "export", params)["content"])
+        data = base64.b64decode(run(plugin, work / fmt, "export", params, interpreter=interpreter)["content"])
         if fmt == "png":
             assert data[:8] == b"\x89PNG\r\n\x1a\n" and b"IEND" in data[-12:]
             assert min(struct.unpack(">II", data[16:24])) > 0
@@ -71,6 +73,7 @@ def smoke(plugin, work):
 
 
 if __name__ == "__main__":
+    evidence.mkdir(exist_ok=True)
     a, b = inspect(old), inspect(candidate)
     assert a.keys() == b.keys()
     changes = sorted(k for k in a if a[k] != b[k])
