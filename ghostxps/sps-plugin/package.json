@@ -1,0 +1,11 @@
+{
+  "name": "ghostxps-sps",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/project.test.mjs",
+    "pack:plugin": "bash build.sh"
+  }
+}

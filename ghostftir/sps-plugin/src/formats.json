@@ -1,0 +1,5 @@
+{
+  "extensions": ["csv", "txt", "xls", "xlsx", "jdx", "dx", "jcamp", "spa", "spc", "opus"],
+  "numericExtension": "opus",
+  "numericExamples": ["0", "1", "001"]
+}

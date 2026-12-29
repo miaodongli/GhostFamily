@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=70","wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghostxps"
+version = "0.1.0"
+description = "Independent local XPS spectrum analysis"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0", "scipy>=1.13", "matplotlib>=3.9", "olefile>=0.47"]
+
+[project.scripts]
+ghostxps = "ghostxps.cli:main"
+
+[tool.setuptools.package-data]
+ghostxps = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

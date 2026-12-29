@@ -1,0 +1,20 @@
+{
+  "name": "ghostftir-sps",
+  "version": "1.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p . && node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "pack:plugin": "npm run build && python3 -I -B package_plugin.py"
+  },
+  "devDependencies": {
+    "@phosphor-icons/react": "2.1.10",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.2"
+  }
+}

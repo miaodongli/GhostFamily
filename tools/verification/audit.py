@@ -47,7 +47,7 @@ def inspect(path, data):
     for number, line in enumerate(data.decode("utf-8").splitlines(), 1):
         if SECRET.search(line):
             yield f"credential or embedded image, line {number}"
-        if HOME.search(line):
+        if HOME.search(re.sub(r"https?://[^\s)]+", "", line)):
             yield f"local path, line {number}"
 
 

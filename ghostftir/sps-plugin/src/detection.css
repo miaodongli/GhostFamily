@@ -1,0 +1,258 @@
+.actions .find-peaks {
+  min-height: max(32px, 2.25em);
+  font-size: var(--ui);
+  gap: 6px;
+  font-weight: 550;
+  color: var(--green);
+  border: 1px solid var(--line);
+  padding: 0 10px;
+}
+.actions .find-peaks[aria-pressed='true'] {
+  background: var(--selected);
+  border-color: transparent;
+}
+.plot .peak-marker {
+  cursor: pointer;
+  outline: none;
+}
+.peak-marker .peak-dot {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.peak-marker .peak-hit {
+  fill: transparent;
+}
+.peak-marker:hover .peak-dot,
+.peak-marker:focus-visible .peak-dot,
+.peak-marker[aria-pressed='true'] .peak-dot {
+  stroke: var(--surface);
+  stroke-width: 1.6;
+  fill: currentColor;
+}
+.peak-marker:hover .peak-hit,
+.peak-marker:focus-visible .peak-hit,
+.peak-marker[aria-pressed='true'] .peak-hit {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  fill: var(--surface);
+}
+.peak-dock {
+  flex: none;
+  min-width: 0;
+  color: var(--ink);
+  padding-top: 8px;
+}
+.peak-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  flex-wrap: wrap;
+  padding: 0 0 7px;
+}
+.peak-head > strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.peak-total {
+  background: var(--hover);
+  color: var(--green);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: var(--meta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.peak-head select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: var(--meta);
+  min-height: 28px;
+  padding: 3px 6px;
+}
+.peak-head select {
+  max-width: min(100%, 12em);
+  color: var(--ink);
+  margin-left: 4px;
+}
+.peak-head .icon {
+  width: max(30px, 2rem);
+  height: max(30px, 2rem);
+  color: var(--soft);
+}
+.peak-head .peak-warn {
+  color: var(--warn);
+}
+.peak-head .icon svg {
+  font-size: 1.2rem;
+}
+.peak-list {
+  height: clamp(144px, 21dvh, 265px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.peak-list table {
+  border-spacing: 0;
+  width: 100%;
+  white-space: nowrap;
+  text-align: right;
+  font-size: var(--meta);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.peak-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--wash);
+  color: var(--soft);
+  font-weight: 500;
+}
+.peak-list th,
+.peak-list td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.peak-list td:not(:first-child) {
+  font: var(--code) var(--mono);
+}
+.peak-list td:nth-child(2) {
+  font-weight: 600;
+}
+.peak-list tr > :first-child {
+  text-align: left;
+}
+.peak-list button {
+  padding: 1px 0;
+  font: inherit;
+  gap: 6px;
+}
+.peak-list tbody button {
+  display: flex;
+  max-width: 13em;
+}
+.peak-list tbody button span:first-child {
+  width: 13px;
+  height: 3px;
+  border-radius: 1px;
+  flex: none;
+}
+.peak-list tbody button span:last-child {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.peak-list th button svg {
+  font-size: var(--meta);
+  color: var(--green);
+}
+.peak-list tbody tr {
+  cursor: pointer;
+}
+.peak-list tbody tr:hover {
+  background: var(--hover);
+}
+.peak-list tbody tr[aria-selected='true'] {
+  background: var(--selected);
+  color: var(--ink);
+}
+.peak-list tbody tr[aria-selected='true'] td:first-child {
+  box-shadow: inset 3px 0 var(--green);
+}
+.peak-none {
+  font-size: var(--ui);
+  color: var(--soft);
+  padding: 18px;
+}
+@container board (max-width: 880px) {
+  .peak-list th,
+  .peak-list td {
+    padding-inline: 8px;
+  }
+  .peak-list tbody button {
+    max-width: 8em;
+  }
+  .actions .find-peaks {
+    padding-inline: 6px;
+  }
+}
+@container board (max-width: 680px) {
+  .peak-head {
+    gap: 4px;
+  }
+  .peak-head select {
+    max-width: min(100%, 10em);
+  }
+  .peak-list {
+    height: 155px;
+  }
+  .peak-list th:first-child,
+  .peak-list td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--wash);
+  }
+  .peak-list th:first-child {
+    z-index: 2;
+  }
+  .peak-list tr[aria-selected='true'] td:first-child {
+    background: var(--selected);
+  }
+}
+@container board (max-width: 525px) {
+  .peak-head select {
+    max-width: min(100%, 10em);
+  }
+  .peak-head .icon {
+    width: 26px;
+  }
+}
+@media (max-height: 730px) {
+  .peak-list {
+    height: 132px;
+  }
+  .peak-head {
+    padding-bottom: 3px;
+  }
+  .peak-dock {
+    padding-top: 2px;
+  }
+}
+
+.peak-head .peak-note {
+  color: var(--green);
+  font-size: var(--meta);
+  padding: 5px 7px;
+  gap: 4px;
+}
+.peak-list td.note-text {
+  max-width: 150px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--green);
+}
+.note-form {
+  display: grid;
+  gap: 15px;
+  padding-top: 20px;
+}
+.note-form textarea {
+  width: 100%;
+  min-height: 94px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  padding: 12px;
+  resize: vertical;
+}
+.note-form p {
+  font-size: var(--ui);
+  color: var(--soft);
+}

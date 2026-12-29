@@ -1,0 +1,188 @@
+{
+  "id": "ghostftir",
+  "name": "GhostFTIR",
+  "description": "导入红外光谱，叠图、基线处理、多尺度寻峰、样品比较、积分和分峰拟合。",
+  "author": "GhostFamily",
+  "version": "1.0.1",
+  "protocol": {
+    "min": 1,
+    "max": 1
+  },
+  "gui": "index.html",
+  "worker": "run",
+  "permissions": [
+    "input",
+    "output",
+    "compute"
+  ],
+  "operations": [
+    {
+      "id": "import",
+      "title": "导入光谱",
+      "mode": "open",
+      "description": "files 按顺序给出红外原件。创建新工程，显示原始曲线。",
+      "input": {
+        "kind": "absorbance、percent 或 transmittance，必填，须由来源确认",
+        "read": "可选读取条件，如 columns、sheets、block",
+        "mode": "stack 或 overlay"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "append",
+      "title": "添加光谱",
+      "mode": "action",
+      "description": "从 files 向工程添加同单位光谱，不丢弃已有结果。",
+      "input": {
+        "kind": "absorbance、percent 或 transmittance，必填，须由来源确认",
+        "read": "可选读取条件"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "select",
+      "title": "选择计算样品",
+      "mode": "action",
+      "description": "勾选参与后续计算的样品。与隐藏、放大无关。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "process",
+      "title": "处理光谱",
+      "mode": "action",
+      "description": "从原谱执行指定处理步骤。会刷新本样品已有的寻峰、积分与拟合结果。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "steps": "GhostFTIR 步骤数组，例如 [{\"op\":\"absorbance\"},{\"op\":\"baseline\"}]。可用 smooth、asls、normalize，须保留采样网格。"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "peaks",
+      "title": "自动寻峰",
+      "mode": "action",
+      "description": "在勾选的样品上使用原引擎寻峰。可单独更新指定样品。未处理过的谱默认转吸光度并校正基线。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "minSpacing": "非负数，cm⁻¹，默认使用当前设置",
+        "prominence": "可选，非负数",
+        "region": "两个波数，单位 cm⁻¹"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "compare",
+      "title": "比较样品",
+      "mode": "action",
+      "description": "使用 GhostFTIR 对比已选样品的峰。需要时先对没有结果的样品寻峰。按需读取 comparisons，默认只对比位置。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "reference": "参照样品编号，默认首个选中样品",
+        "tolerance": "允许的波数差，默认 5",
+        "comparable": "只有用户明确确认强度可比时才为 true",
+        "difference": "可选，计算差谱的对象，支持 k、region、interpolate"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "bands",
+      "title": "区间积分",
+      "mode": "action",
+      "description": "在指定区域用当前样品的测量曲线积分。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "region": "两个波数，单位 cm⁻¹",
+        "reference": "可选参照区间"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "fit",
+      "title": "分峰拟合",
+      "mode": "action",
+      "description": "在样品上独立拟合高斯或洛伦兹组分，参数由研究者指定。",
+      "input": {
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "config": "对象，range 为波数区间，peaks 为组分数组，每项含 center、fwhm、height、可选 shape(gaussian/lorentzian)、bounds、fixed。"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "view",
+      "title": "查看谱图与峰表",
+      "mode": "action",
+      "description": "调整显示或定位特定峰。定位时选中对应的峰表行，仅移动视图不重算。",
+      "input": {
+        "mode": "stack 或 overlay",
+        "ids": "样品编号数组，省略沿用勾选项，如 [\"A\",\"B\"]",
+        "visibility": "only/show/hide/show_all",
+        "zoom": "in/out/reset/interval",
+        "from": "波数",
+        "to": "波数",
+        "peakTable": "open/close",
+        "peak": "对象，含 id 和 near（最近波数）或 rank（按突出度，从 1 开始）"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "note",
+      "title": "编辑峰备注",
+      "mode": "action",
+      "description": "给选中的峰添加备注，空文本清除备注。",
+      "input": {
+        "peak": "可选，同 view，默认当前峰",
+        "text": "最多 500 字"
+      },
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "read",
+      "title": "按需读取明细",
+      "mode": "read",
+      "description": "读取当前状态和数据页。offset 大于零时必须带原 resultId，遇到 stale 丢弃旧分页并重读。",
+      "input": {
+        "section": "summary、points、processed、peaks、notes、fit、bands、comparisons、difference、parameters",
+        "ids": "可选样品数组，默认全部",
+        "resultId": "结果标识",
+        "offset": "从 0 开始",
+        "limit": "1 至 128",
+        "from": "波数，可选",
+        "to": "波数，可选"
+      },
+      "returns": "rows、total、offset、nextOffset、列说明和质控提示。"
+    },
+    {
+      "id": "save",
+      "title": "保存工程",
+      "mode": "save",
+      "description": "明确委托后用 output 指定 .gftir.json 项目相对路径。保存完整原谱、处理参数、测量结果、备注和视图。",
+      "input": {},
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "open",
+      "title": "打开工程",
+      "mode": "open",
+      "description": "用 files 指定一份 .gftir.json 文件。由 GhostFTIR 校验并重新打开。",
+      "input": {},
+      "returns": "操作摘要和工程版本"
+    },
+    {
+      "id": "export",
+      "title": "导出文件",
+      "mode": "export",
+      "description": "明确委托后用 output 指定带扩展名的相对路径。PNG 用于分析示意，CSV/XLSX 为数据表。",
+      "input": {
+        "ids": "样品编号数组，默认全部",
+        "format": "png、csv 或 xlsx",
+        "table": "peaks、annotated（含备注 CSV）、raw、curves、bands、fit、areas、components、comparisons、difference、qc",
+        "view": "PNG 使用 raw、spectrum、stack、peaks、fit 或 difference",
+        "region": "两个波数，单位 cm⁻¹"
+      },
+      "returns": "操作摘要和工程版本"
+    }
+  ]
+}

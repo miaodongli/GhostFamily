@@ -1,0 +1,264 @@
+{
+  "id": "ghostxps",
+  "name": "GhostXPS",
+  "version": "0.1.0",
+  "author": "GhostFamily",
+  "description": "XPS / X 射线光电子能谱。导入 VAMAS (.vms/.npl)、Avantage VGD/VGP，按 eV 分析 C 1s 等窄谱，分峰拟合、荷电校正、全谱候选与 RSF 定量。可在未保存工程上继续操作。",
+  "protocol": {
+    "min": 1,
+    "max": 1
+  },
+  "permissions": [
+    "input",
+    "compute",
+    "output"
+  ],
+  "gui": "index.html",
+  "worker": "run",
+  "operations": [
+    {
+      "id": "import",
+      "mode": "open",
+      "title": "导入 XPS 光谱",
+      "description": "从 files 中明确指定的 VGD、VAMAS VMS/NPL 或一份 VGP 及全部配套 VGD 创建工程，保留每个扫描。仅支持引擎验证过的专用格式。",
+      "input": {
+        "sample": "可选，将本批归到同名样品。不填则每个文件单独一个样品。",
+        "kind": "可选 region 或 survey，默认按谱区名称区分",
+        "select": "可选，每份文件内从 1 起的谱序号数组，省略保留全部"
+      },
+      "returns": "导入数量和当前谱 ID。用 inspect 或 read 查看各谱的 ID、范围和单位。"
+    },
+    {
+      "id": "append",
+      "mode": "action",
+      "title": "向当前工程追加 XPS 光谱",
+      "description": "按 import 相同规则读取 files，保留已有的分析和未保存修改。",
+      "input": {
+        "sample": "可选，同名样品合并显示，不覆盖重复扫描",
+        "kind": "region 或 survey，可省略",
+        "select": "可选，各文件内的谱序号数组，从 1 起"
+      },
+      "returns": "新增数量和选中的谱 ID"
+    },
+    {
+      "id": "inspect",
+      "mode": "read",
+      "title": "查看已导入的谱区、范围和单位",
+      "description": "列出当前工程。支持同一文件多次扫描。外部文件先用 import。",
+      "input": {
+        "id": "可选，谱 ID 如 X1，不填列出全部",
+        "offset": "从 0 起",
+        "limit": "每页 1 到 100 行",
+        "resultId": "翻页必填"
+      },
+      "returns": "谱 ID、样品、名称、点数、能量类型、范围、强度单位、偏移及当前状态"
+    },
+    {
+      "id": "view",
+      "mode": "action",
+      "title": "显示谱图、定位峰和查看能区",
+      "description": "只改变当前视图。相同峰号在不同谱中独立。",
+      "input": {
+        "id": "谱 ID，默认当前谱",
+        "page": "overview 六格、detail 单谱或 compare 对照，默认 detail",
+        "peak": "可选，组分 id，例如 P1",
+        "range": "可选，两个 eV 端点或 null 恢复全谱",
+        "ev": "可选，在当前能量轴标记 eV 坐标",
+        "other": "对照谱 ID",
+        "display": "overlay、stack 或 normalize",
+        "resultId": "可选，检查所用结果"
+      },
+      "returns": "当前视图与选中位置，不启动计算"
+    },
+    {
+      "id": "layout",
+      "title": "安排六格谱区",
+      "mode": "action",
+      "description": "调整当前样品的六格显示，原谱和计算保持独立。",
+      "input": {
+        "slots": "6 项谱 ID 或 null，第一格保留给全谱，其余为窄谱",
+        "sample": "可选样品名"
+      },
+      "returns": "布局状态"
+    },
+    {
+      "id": "stop",
+      "title": "停止指定谱的计算",
+      "mode": "action",
+      "description": "只停止本谱的在途任务，保留已完成的结果。",
+      "input": {
+        "id": "谱 ID，默认当前"
+      },
+      "returns": "停止状态"
+    },
+    {
+      "id": "clear_fit",
+      "mode": "action",
+      "title": "清空本谱组分",
+      "description": "按明确指令移除指定谱的分峰方案与结果，保留原谱、全谱分析和校正。可以撤销。",
+      "input": {
+        "id": "谱 ID，省略取当前"
+      },
+      "returns": "原始谱状态"
+    },
+    {
+      "id": "fit",
+      "mode": "action",
+      "title": "指定组分进行 XPS 分峰拟合",
+      "description": "用 GhostXPS 对已导入的谱独立计算。用研究者给定初值，不预测化学态。示例参数可直接放在 params 或 config。完成后用 read 参数 section=fit 读峰位和残差 RMSE。",
+      "input": {
+        "id": "谱 ID，默认当前谱。批量可用 ids 数组，与 id 互斥",
+        "region": "拟合能区 [低,高]，eV，使用校正后坐标。省略使用已有设置或全谱范围",
+        "peaks": "指定初始组分数组，每个含 id、shape、center (eV)、height (原强度单位)、fwhm (eV)。例如 [{\"id\":\"P1\",\"shape\":\"gaussian\",\"center\":284.5,\"height\":950,\"fwhm\":1.0},{\"id\":\"P2\",\"shape\":\"gaussian\",\"center\":287,\"height\":480,\"fwhm\":1.3}]。未给组分时沿用工程中的峰。",
+        "shape": "每个峰内填 gaussian、lorentzian、gl_sum、gl_product，混合峰另填 mix 0 到 100。峰内可填 group、fixed 字段名数组、bounds 上下界、links，如 {\"center\":{\"to\":\"P1\",\"offset\":2}}。省略联动的字段。",
+        "mode": "optimize 自动优化（默认），fixed 手动固定计算，preview 草稿",
+        "background": "linear（默认）或 shirley。可选 window 端点点数、tol 和 max_iter",
+        "max_nfev": "优化求值上限，默认 2000",
+        "config": "可选，用含 region、peaks、mode、background 等的对象代替平铺参数，不可混填",
+        "resultId": "可选，限制工程版本"
+      },
+      "returns": "状态、组分数、诊断条数和结果标识。未收敛时只供排查。详细结果用 read。"
+    },
+    {
+      "id": "calibrate",
+      "mode": "action",
+      "title": "按参照校正 XPS 能量轴",
+      "description": "在原始能量轴上设置总偏移。使旧定量确认失效，更新相关计算。不会自动推断校正量。",
+      "input": {
+        "id": "当前谱或用 ids 选择多个谱",
+        "offset": "总偏移 eV，0 恢复。也可改用 observed 和 target 指定原轴参照峰与目标值"
+      },
+      "returns": "应用范围和总偏移"
+    },
+    {
+      "id": "survey",
+      "mode": "action",
+      "title": "XPS 全谱寻峰和候选匹配",
+      "description": "离线参考库只供粗筛，不能自动确认化学态或元素归属。",
+      "input": {
+        "id": "谱 ID，省略使用当前谱",
+        "prominence": "可选原强度单位",
+        "distance": "最小峰距 eV，默认 3",
+        "smooth": "平滑尺度 eV，默认 0.65，不等距用 0",
+        "tolerance": "参考容差 eV，默认 2"
+      },
+      "returns": "候选峰数。read section=survey 查看候选及来源标识"
+    },
+    {
+      "id": "quantify",
+      "mode": "action",
+      "title": "按 Q 和有效 RSF 做元素定量",
+      "description": "先给出积分区域与 Q 选择。首次返回面积。用户核对来源与范围后才可用上次的 confirmation 确认定量。禁止猜测 RSF。",
+      "input": {
+        "id": "谱 ID",
+        "lines": "谱线数组，每项含 element、line、region 两个 eV 端点、q 布尔值、可选 rsf 正数",
+        "rsf_source": "有效因子来源和适用条件，缺少时仅算面积",
+        "background": "linear 或 shirley，可选 window、tol、max_iter",
+        "confirm": "用户核对后仅传 id 和对应 confirmation 字符串"
+      },
+      "returns": "area_only、review_required 或 confirmed。read section=quantify 查看各项及确认标识"
+    },
+    {
+      "id": "reference",
+      "mode": "read",
+      "title": "查询离线 XPS 参考库",
+      "description": "仅查参考库。反查需要能量类型和容差。",
+      "input": {
+        "element": "元素符号，可附 line、material、state、detail",
+        "energy": "BE 或 KE，反查时必填",
+        "ev": "反查能量，与 tolerance 同时指定",
+        "region": "可选能区",
+        "id": "可选条目标识",
+        "offset": "分页偏移",
+        "limit": "1 到 100",
+        "resultId": "续页必填"
+      },
+      "returns": "离线条目和参考版本"
+    },
+    {
+      "id": "compare",
+      "mode": "action",
+      "title": "对照两张谱的拟合结果",
+      "description": "未经确认只叠图。显式确认采集条件、组分对应及分组后，使用兼容的正式拟合计算第二张减第一张。",
+      "input": {
+        "ids": "两个谱 ID，按参照、目标排序",
+        "confirmed": "已由研究者确认可比时才给 true"
+      },
+      "returns": "视图或对照状态。read section=compare 查看变化量"
+    },
+    {
+      "id": "copy",
+      "mode": "action",
+      "title": "将分峰方案复制为另一谱的初值",
+      "description": "仅复制参数和约束。保留目标独立原谱与校正，执行预览，须独立拟合。",
+      "input": {
+        "from": "来源谱 ID",
+        "id": "目标谱 ID"
+      },
+      "returns": "目标草稿状态"
+    },
+    {
+      "id": "undo",
+      "mode": "action",
+      "title": "撤销当前谱上一步分析",
+      "description": "按谱独立撤销，不影响其他谱。",
+      "input": {
+        "id": "默认当前谱"
+      },
+      "returns": "恢复的状态"
+    },
+    {
+      "id": "accept",
+      "mode": "action",
+      "title": "标记已经研究者复核的拟合",
+      "description": "只在研究者明确复核后调用。不可确认未收敛或草稿结果。",
+      "input": {
+        "id": "当前谱",
+        "resultId": "待确认的最新结果标识，必填"
+      },
+      "returns": "复核状态，不能证明化学归属"
+    },
+    {
+      "id": "read",
+      "mode": "read",
+      "title": "读取工程和拟合峰位、误差与诊断",
+      "description": "按需读取派生结果，不返回原始强度序列。用 fit 查看峰参数和整个拟合区的 RMSE。没有峰位置信区间。",
+      "input": {
+        "section": "summary 默认，或 fit、peaks、parameters、survey、quantify、compare",
+        "id": "谱 ID，默认当前谱，summary 默认全部",
+        "offset": "从 0 起",
+        "limit": "1 到 100",
+        "resultId": "后续页必带同一结果标识。stale 时从第一页重读"
+      },
+      "returns": "分页 rows、total、nextOffset，以及适用的 status、rmse、单位、诊断和引擎版本"
+    },
+    {
+      "id": "save",
+      "mode": "save",
+      "title": "显式保存 XPS 工程",
+      "description": "由宿主写入明确指定的 output。含可还原的本机光谱、参数和结果。",
+      "input": {},
+      "returns": "本机 .gxps.json 工程"
+    },
+    {
+      "id": "open",
+      "mode": "open",
+      "title": "重开 XPS 工程",
+      "description": "files 指定一份 .gxps.json，校验后才替换当前工程。",
+      "input": {},
+      "returns": "恢复的样品、视图和结果状态"
+    },
+    {
+      "id": "export",
+      "mode": "export",
+      "title": "导出 XPS 数值摘要或图像",
+      "description": "输出到明确指定的 output。导出不保存工程。",
+      "input": {
+        "id": "谱 ID",
+        "format": "json（默认）或 png",
+        "section": "fit、survey、quantify 或 inspect，默认最近一次结果"
+      },
+      "returns": "独立 JSON 或 PNG 文件"
+    }
+  ]
+}
