@@ -114,9 +114,14 @@ class Trial:
                 (folder / f"input-{i}").write_bytes(content)
             (folder / "request.json").write_bytes(json.dumps(request).encode())
             if probe:
-                script = r"""import runpy, sys
+                script = r"""import os, runpy, sys
 events = []
 def audit(name, args):
+    # CPython 3.11 的 platform.machine() 在 Windows 通过 ver 查询本机版本。
+    if name == 'subprocess.Popen' and sys.platform == 'win32':
+        cmd = os.path.join(os.environ['SystemRoot'], 'System32', 'cmd.exe')
+        if args[:2] == (cmd, cmd + ' /c "ver"'):
+            return
     # Matplotlib 可选的本机字体查询。仅允许已核对的程序和固定参数。
     if name == 'subprocess.Popen' and sys.platform in {'linux', 'darwin'}:
         if args[0] == 'fc-list' and args[1] in (['fc-list', '--help'], ['fc-list', '--format=%{file}\\n']):

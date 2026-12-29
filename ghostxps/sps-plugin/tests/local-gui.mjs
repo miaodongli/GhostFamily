@@ -34,6 +34,25 @@ const untilDraw = () =>
   )
 const btn = (name) => page.getByRole('button', { name, exact: true }).first()
 const field = (name) => page.getByLabel(name, { exact: true })
+async function toggleAndWait(name, expected) {
+  // 启动计算与提交结果都会重绘。对已脱离文档的旧控件重试 check 会再次提交并取消前一个 worker。
+  const control = field(name)
+  assert.equal(await control.isChecked(), !expected)
+  let jobs = 0
+  const count = (req) => {
+    if (req.method() === 'POST' && new URL(req.url()).pathname.endsWith('/job')) jobs++
+  }
+  page.on('request', count)
+  try {
+    await control.click()
+    await done()
+    assert.equal(await control.isChecked(), expected)
+    assert.equal(jobs, 1, name + ' 只应触发一次计算')
+    console.log(name, 'one request, checked =', expected)
+  } finally {
+    page.off('request', count)
+  }
+}
 const action = (key) =>
   page
     .locator('[data-act="' + key + '"]')
@@ -218,11 +237,11 @@ try {
     await done()
     assert.equal(await input.inputValue(), old)
   }
-  await field('固定 P2').check()
-  await done()
+  await toggleAndWait('固定 P2', true)
   assert.equal(await move('center', 10, 0), 0)
   await btn('撤销').click()
   await done()
+  assert.equal(await field('固定 P2').isChecked(), false)
   await btn('峰间约束').click()
   await page.locator('#relation').selectOption('fwhm')
   await btn('应用约束').click()
@@ -268,8 +287,7 @@ try {
   await btn('已核对，计算原子百分比').click()
   await done()
   assert.match(await page.locator('tbody tr:first-child td:last-child').innerText(), /%/)
-  await field('计入 O 1s').uncheck()
-  await done()
+  await toggleAndWait('计入 O 1s', false)
   assert.equal(await page.locator('tbody tr:first-child td:last-child').innerText(), '—')
   await snap('survey')
   await btn('六格总览').click()
