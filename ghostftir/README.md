@@ -1,8 +1,8 @@
 # GhostFTIR 0.2.0
 
-支持 Linux x64、Windows x64 和 macOS Apple Silicon。在本机读取红外光谱，画原谱、做基线校正和寻峰、比较多条谱、按指定条件分峰。预览图用于看差异和检查计算。论文排版留给 GhostPlot。当前命令行独立运行，无需 SPS、图形桌面或云端服务。
+支持 Linux x64、Windows x64 和 macOS Apple Silicon。在本机读取红外光谱，画原谱、做基线校正和寻峰、比较多条谱、按指定条件分峰。预览图用于看差异和检查计算。当前命令行独立运行，无需 SPS、图形桌面或云端服务。
 
-独立候选包解压到专用目录。Linux 或 macOS 执行 `./ghostftir --version`，原生 Windows 执行 `.\ghostftir.cmd --version`。图形界面由 SPS 承载。下面示例使用插件目录内的开发环境，普通用户可直接用包内命令处理自己的任务。
+将[独立离线包](https://github.com/miaodongli/GhostFamily/releases)完整解压到专用目录。Linux 或 macOS 执行 `./ghostftir --version`，原生 Windows 执行 `.\ghostftir.cmd --version`。图形界面由 SPS 承载。下面示例使用插件目录内的开发环境，普通用户可直接用包内命令处理自己的任务。
 
 ## 这版怎样看宽带
 
@@ -65,7 +65,7 @@ echo "$work/areas.xlsx"
 }
 ```
 
-- **输入**可选 TXT、CSV、XLS、XLSX、JCAMP-DX、部分 SPA、OPUS、SPC 成品谱。多条谱按导入顺序编号，如 `A.1` 和 `A.2`。选表、列、行和数据块是整份获准后的选择条件。只有局部权限时，传 `"restricted":true` 给 `read` 会在打开前拒绝。详见[格式与限制](docs/formats.md)和公开测试记录（本机保留）。
+- **输入**可选 TXT、CSV、XLS、XLSX、JCAMP-DX、部分 SPA、OPUS、SPC 成品谱。多条谱按导入顺序编号，如 `A.1` 和 `A.2`。选表、列、行和数据块是整份获准后的选择条件。只有局部权限时，传 `"restricted":true` 给 `read` 会在打开前拒绝。详见[格式与限制](docs/formats.md)。
 - **处理**按 `steps` 顺序执行，单个输入也能单独指定步骤。对新读入的原谱请求寻峰、测量、比较或拟合时，省略步骤默认先转吸光度再做[自动基线校正](docs/baselines.md)。[自动寻峰](docs/detection.md)默认检查局部噪声、物理宽度和跨尺度稳定性。已有校正谱可显式写 `"steps":[]`。`detect_stage` 选寻峰曲线，`measure_stage` 选积分、差谱和拟合曲线。0 是本轮输入，第 1 步从 1 开始。详见[算法与旧版回归](docs/algorithms.md)。
 - **波段**中 `region` 规定目标范围，`reference` 指同一条谱的参照带。分别测量峰高、区间面积、峰高比和面积比。自动寻峰的数量与拟合组分数独立。分峰条件见[单谱和批量独立拟合](docs/fitting.md)。
 - **样品关系**支持固定参照 `reference`、按输入相邻顺序 `sequential`、两两 `all` 和自定义 `custom`。自定义使用 `"pairs":[["C","A"],["D","B"]]`，每对依次写目标、参照。中间样品缺失不会另找替代参照。`tolerance` 是峰匹配的波数容差，单位 cm⁻¹。强度可比性未确认时保留提示，不能据此判断增强或减弱。
@@ -89,4 +89,4 @@ echo "$work/areas.xlsx"
 
 ## 开发与验收
 
-见[独立构建说明](../docs/development/README.md)和[插件入口](sps-plugin/README.md)。原有实谱验证记录只保留在本机。
+见[独立构建说明](../docs/development/README.md)和[插件入口](sps-plugin/README.md)。[验证报告](../docs/validation/2026-12-29-p0-p6.md)列出了测试条件和当前限制。

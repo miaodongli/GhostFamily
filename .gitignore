@@ -1,3 +1,8 @@
+# 本地协作记录
+AGENTS.md
+**/docs/handoffs/
+.codex/
+
 # 工作区和本机环境
 .gf-local/
 .venv*/
@@ -63,7 +68,6 @@ test-results/
 ghost*/tests/manual/
 ghost*/docs/validation/
 ghost*/docs/prototypes/
-ghost*/docs/handoffs/
 ghost*/docs/verification*.md
 ghost*/docs/acceptance*.md
 ghost*/docs/*validation*.json

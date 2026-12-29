@@ -9,7 +9,7 @@ GhostFamily 是一组在本机运行的光谱分析工具，也是 Specelys（SP
 
 GhostXPS 支持在本机浏览器里手动调峰。GhostFTIR 的图形界面由 SPS 承载。
 
-> 目前提供源码，尚未发布正式安装包。已通过自动化测试的平台为 Linux x64、Windows x64 和 macOS ARM64。
+> 在 [GitHub Releases](https://github.com/miaodongli/GhostFamily/releases) 查看独立离线包。支持 Windows x64、Linux x64 和 Apple Silicon Mac。下方源码示例可单独运行。
 
 ## 用合成光谱试跑
 
@@ -96,6 +96,6 @@ GhostFTIR 和 GhostXPS 共用构建工具，各自维护计算引擎、测试和
 
 报告问题时请附上系统、工具版本和最小合成样例，避免把实验原件、测量值或截图贴到公开仓库。
 
-[开发与新增插件](docs/development/README.md) · [架构与平台边界](docs/architecture/README.md) · [交接记录](docs/handoffs/README.md)
+[开发与新增插件](docs/development/README.md) · [架构与平台边界](docs/architecture/README.md)
 
 自有代码采用 [MIT 许可](LICENSE)。SDK、依赖库、字体和参考资料沿用[各自的许可](THIRD_PARTY.md)。

@@ -4,7 +4,7 @@
 
 ## 图形界面与 SPS
 
-独立候选包解压到专用目录。Linux 或 macOS 执行 `./ghostxps-gui`，原生 Windows 执行 `.\ghostxps-gui.cmd`。在本机浏览器打开终端显示的临时回环网址。保存工程后在终端按 Ctrl+C 退出。独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。原有实谱验收独立保留在本机。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
+将[独立离线包](https://github.com/miaodongli/GhostFamily/releases)完整解压到专用目录。Linux 或 macOS 执行 `./ghostxps-gui`，原生 Windows 执行 `.\ghostxps-gui.cmd`。在本机浏览器打开终端显示的临时回环网址。保存工程后在终端按 Ctrl+C 退出。独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
 
 ## 从一个文件开始
 
@@ -81,4 +81,4 @@ with Analysis() as task:
 - 输入只接受已核实的一维 VGD、配套文件完整的 VGP、XPS VAMAS 的 .vms 和 .npl。普通表格、文本和伪装扩展名拒绝。VGP 只解析对应采集。未知多维、混合技术或未验证的仪器更正不做自动转换。
 - 对按动能记录的谱，拟合区间、校正和峰位按当前动能轴输入。全谱可用文件声明的光子能量给出另一能量类型的候选。不会自动套用文件注释里的荷电偏移。
 - [参考覆盖与出处](docs/reference.md)列明非化学态吸收边与实测资料的区别。查阅不会改变样品，数据库不带分峰模型。
-- 本地离线发行包内有独立 CPython 3.11.15 和锁定依赖。只用于本机，不作公共发布。验收原件不入包。
+- 独立离线包自带 CPython 3.11.15、Node.js 和锁定的科学依赖。平台条件及合成谱结果见[验证报告](../docs/validation/2026-12-29-p0-p6.md)。
