@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=70","wheel"]
+requires = ["setuptools==79.0.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Independent local XPS spectrum analysis"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["numpy>=2.0", "scipy>=1.13", "matplotlib>=3.9", "olefile>=0.47"]
+dependencies = ["numpy==2.4.6", "scipy==1.17.1", "matplotlib==3.11.2", "olefile==0.47"]
 
 [project.scripts]
 ghostxps = "ghostxps.cli:main"
@@ -18,4 +18,12 @@ ghostxps = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+
+[dependency-groups]
+build = ["build==1.6.1", "setuptools==79.0.1", "wheel==0.48.0"]
+test = ["pytest==9.2.0"]
+dev = ["ruff==0.17.8"]
+reference = ["xraydb==4.6.2"]
+
+[tool.uv]
+default-groups = ["test"]

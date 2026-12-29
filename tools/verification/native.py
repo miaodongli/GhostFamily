@@ -35,13 +35,12 @@ def verify(name, target):
     if env.exists():
         raise RuntimeError("Use a new checkout, leave existing environments intact")
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    run("uv", "venv", "--python", sys.executable, env, cwd=package)
-    legacy = package / "requirements-dev.lock"
-    if not legacy.exists():
-        legacy = package / "requirements-ubuntu-py311.lock"
-    run("uv", "pip", "install", "--python", python, "-r", legacy, cwd=package)
-    run("uv", "pip", "install", "--python", python, "--no-deps", "--no-build-isolation",
-        "-e", ".", cwd=package)
+    verify = ROOT / "tools/verification"
+    run(sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", verify, cwd=ROOT)
+    for checker in ("boundaries.py", "locks.py"):
+        run(sys.executable, "-I", "-B", verify / checker, package, cwd=ROOT)
+    run("uv", "sync", "--locked", "--no-editable", "--python", sys.executable, cwd=package)
+    run("uv", "pip", "check", "--python", python, cwd=package)
     run(python, "-I", "-B", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider", cwd=package)
     plugin = package / "sps-plugin"
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
@@ -49,7 +48,6 @@ def verify(name, target):
         run(npm, "ci", "--no-audit", "--no-fund", cwd=plugin)
     run(npm, "run", "build", cwd=plugin)
     run(python, "-I", "-B", "-X", "utf8", "tests/native.py", cwd=plugin)
-    verify = ROOT / "tools/verification"
     run(npm, "ci", "--no-audit", "--no-fund", "--ignore-scripts", cwd=verify)
     run(python, "-I", "-B", "-X", "utf8", verify / "gui.py", name, cwd=ROOT)
 

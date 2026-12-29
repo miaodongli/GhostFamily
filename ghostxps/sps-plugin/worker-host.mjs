@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { dirname, basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,7 +19,8 @@ export async function runtimeFor(packageDir) {
   const packaged = packageDir && resolve(packageDir)
   const python = packaged
     ? interpreter(join(packaged, 'python'))
-    : process.env.GHOSTXPS_PYTHON || interpreter(join(root, '../.venv'), true)
+    : process.env.GHOSTXPS_PYTHON || interpreter(join(root,
+      existsSync(join(root, '../.venv-uv')) ? '../.venv-uv' : '../.venv'), true)
   const runner = join(packaged || root, 'runner.py')
   await Promise.all([access(python), access(runner)])
   return { python, runner }
