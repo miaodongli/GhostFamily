@@ -1,6 +1,8 @@
 # GhostFTIR 0.2.0
 
-在本机读取红外光谱，画原谱、做基线校正和寻峰、比较多条谱、按指定条件分峰。预览图用于看差异和检查计算。论文排版留给 GhostPlot。当前命令行独立运行，无需 SPS、图形桌面或云端服务。
+支持 Linux x64、Windows x64 和 macOS Apple Silicon。在本机读取红外光谱，画原谱、做基线校正和寻峰、比较多条谱、按指定条件分峰。预览图用于看差异和检查计算。论文排版留给 GhostPlot。当前命令行独立运行，无需 SPS、图形桌面或云端服务。
+
+独立候选包解压到专用目录。Linux 或 macOS 执行 `./ghostftir --version`，原生 Windows 执行 `.\ghostftir.cmd --version`。图形界面由 SPS 承载。下面示例使用插件目录内的开发环境，普通用户可直接用包内命令处理自己的任务。
 
 ## 这版怎样看宽带
 
@@ -13,7 +15,7 @@
 以下示例在已安装开发依赖的项目目录使用 Bash。Windows 原生入口见[开发说明](../docs/development/README.md)。只传入已获整份读取授权的文件。请按实际强度单位填写，`percent` 指百分比透过率，`transmittance` 指比例透过率，`absorbance` 指吸光度。
 
 ```bash
-cli="$PWD/.venv/bin/ghostftir"
+cli="$PWD/.venv-uv/bin/ghostftir"
 "$cli" --version
 "$cli" plot a.csv b.csv --label A --label B --kind percent --view stack -o preview.png
 ```
@@ -21,7 +23,7 @@ cli="$PWD/.venv/bin/ghostftir"
 上例明确保留一张新 PNG。只在本次任务里看图时，用下面的命令。打开返回的 `local_preview` 后再结束任务。原谱不做换算、平滑、归一化或基线校正。堆叠只改变显示位置。
 
 ```bash
-task=$("$cli" start | .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["task"])')
+task=$("$cli" start | .venv-uv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["task"])')
 "$cli" plot a.csv b.csv --kind percent --task "$task"
 "$cli" preview "$task" --view stack --range 1800 1500
 "$cli" end "$task"
@@ -33,8 +35,8 @@ task=$("$cli" start | .venv/bin/python -c 'import json,sys; print(json.load(sys.
 
 ```bash
 work=$(mktemp -d)
-.venv/bin/python examples/five_spectra.py "$work/demo"
-task=$("$cli" start | .venv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["task"])')
+.venv-uv/bin/python examples/five_spectra.py "$work/demo"
+task=$("$cli" start | .venv-uv/bin/python -c 'import json,sys; print(json.load(sys.stdin)["task"])')
 "$cli" run "$work/demo/job.json" --task "$task"
 "$cli" preview "$task" --view difference --range 1800 1500
 "$cli" preview "$task" --view fit --sample C
@@ -79,7 +81,7 @@ echo "$work/areas.xlsx"
 | `export TASK --table … -o 表.xlsx` | 同样支持 CSV。每次指定一张表。`raw`、`curves`、`baseline`、`baseline_qc`、`difference`、`peaks`、`candidates`、`measurement_peaks`、`bands`、`comparisons`、`fit`、`areas`、`components`、`template`、`qc` |
 | `status TASK --version 1` | 查指定版本的状态、错误和提示码。预览与导出也可选版本，缺省使用最新版本 |
 
-`--step` 可选 `spectrum`、`stack` 和 `curves` 使用的本轮处理步骤。差谱和配对表筛选样品时要同时选中目标与参照。保存要求区别于原件的全新文件名，父目录须存在并支持硬链接。预览范围不改变表格导出的数据范围。
+`--step` 可选 `spectrum`、`stack` 和 `curves` 使用的本轮处理步骤。差谱和配对表筛选样品时要同时选中目标与参照。保存要求区别于原件的全新文件名，父目录须存在。Unix 用同目录硬链接发布新文件，Windows 用拒绝覆盖的重命名。预览范围不改变表格导出的数据范围。
 
 不传任务编号的 `run` 只在本次进程中计算，可同时指定输出。`start` 开启跨命令的本地临时任务。**调用方负责在分析结束时执行 `end TASK`，中途放弃时执行 `cancel TASK`**。计算被强杀后，下次启动检查失效标记和锁。等待下一轮操作的空闲任务会一直等待显式结束，关闭终端不会通知它。不要向云端或模型转发本机任务编号、预览、表格或测量值。
 

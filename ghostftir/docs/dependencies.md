@@ -1,6 +1,8 @@
 # GhostFTIR 0.1.0 依赖与许可核对
 
-核对环境为 Ubuntu 26.04 LTS（WSL 2，x86_64，glibc 2.43）、CPython 3.11.15。按[项目声明](../pyproject.toml)和当前环境的 `Requires-Dist` 归类。除 GhostFTIR 自身外，`.venv` 的 26 个发行包和[锁文件](../requirements-ubuntu-py311.lock)名称、版本逐项一致。项目声明 Python ≥ 3.11，这份锁只记录本机版本，没有制品哈希，未验证其他解释器或平台。
+下文为 0.1.0 的历史记录，保留当时的构建条件。现行依赖由[独立 uv 锁](../uv.lock)确定，原有的混合清单已分组，参见[开发说明](../../docs/development/README.md)。
+
+当时核对环境为 Ubuntu 26.04 LTS（WSL 2，x86_64，glibc 2.43）、CPython 3.11.15。按[项目声明](../pyproject.toml)和当前环境的 `Requires-Dist` 归类。除 GhostFTIR 自身外，`.venv` 的 26 个发行包和当时锁文件的名称、版本逐项一致。项目声明 Python ≥ 3.11，这份锁只记录本机版本，没有制品哈希，未验证其他解释器或平台。
 
 以下优先列出已安装 `*.dist-info/METADATA` 的 `License-Expression`，缺失时参考 `License`、分类和随包 `LICENSE*`、`LICENCE*` 原文。简写仅描述主包。此次未发布，清单只记录查到的材料与待核项。
 

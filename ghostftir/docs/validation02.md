@@ -39,8 +39,8 @@
 在项目目录用测试环境执行以下两条命令。第一条检查积分真值、网格和匹配计数。第二条运行完整数值验收，在终端显示每类误差、报警和通过状态。未过门槛时第二条返回 1，不写文件。
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m pytest -q tests/test_validation02.py
-PYTHONPATH=src .venv/bin/python tests/test_validation02.py
+.venv-uv/bin/python -I -B -m pytest -q tests/test_validation02.py
+.venv-uv/bin/python -I -B tests/test_validation02.py
 ```
 
 ## 开发组回归结果

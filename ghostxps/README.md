@@ -1,30 +1,30 @@
 # GhostXPS 0.1.0
 
-Ubuntu x86-64 的本地 XPS 科学计算工具。包含独立命令行和 Python 接口 v1。无需 SPS、图形桌面、网络或 Avantage。先检查样品、能量轴和单位，再决定参照、背景、组分及约束。数值收敛无法确认化学态。
+支持 Linux x64、Windows x64 和 macOS Apple Silicon 的本地 XPS 科学计算工具。独立命令行和 Python 接口 v1 无需 SPS、图形桌面、网络或 Avantage。先检查样品、能量轴和单位，再决定参照、背景、组分及约束。数值收敛无法确认化学态。
 
 ## 图形界面与 SPS
 
-独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。原有实谱验收独立保留在本机。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
+独立候选包解压到专用目录。Linux 或 macOS 执行 `./ghostxps-gui`，原生 Windows 执行 `.\ghostxps-gui.cmd`。在本机浏览器打开终端显示的临时回环网址。保存工程后在终端按 Ctrl+C 退出。独立 GUI 和 SPS 共用科学引擎，见[插件入口](sps-plugin/README.md)。原有实谱验收独立保留在本机。BAM 结合能验收仍未通过，不能推定与厂商软件的定量或拟合等效。
 
 ## 从一个文件开始
 
-在项目根目录用 `.venv/bin/ghostxps`。如果使用独立压缩包，解压后进入 ghostxps 目录，把下面的命令开头换成 `./ghostxps`。安装 wheel 的用户可用 `ghostxps`。
+在项目根目录用 `.venv-uv/bin/ghostxps`。使用独立包时，在解压目录内将示例命令开头替换为 `./ghostxps`，原生 Windows 用 `.\ghostxps.cmd`。开发环境的准备方法见[开发说明](../docs/development/README.md)。安装 wheel 的用户可用 `ghostxps`。
 
 ```sh
-.venv/bin/ghostxps help
-.venv/bin/ghostxps help fit
-.venv/bin/ghostxps help fit mix
-.venv/bin/ghostxps reference --params '{"element":"Cu","line":"2p","detail":true}'
-.venv/bin/ghostxps reference --params '{"energy":"BE","ev":932.6,"tolerance":1}'
+.venv-uv/bin/ghostxps help
+.venv-uv/bin/ghostxps help fit
+.venv-uv/bin/ghostxps help fit mix
+.venv-uv/bin/ghostxps reference --params '{"element":"Cu","line":"2p","detail":true}'
+.venv-uv/bin/ghostxps reference --params '{"energy":"BE","ev":932.6,"tolerance":1}'
 ```
 
 以下为 Avantage 教学样品示例。执行命令前在 Ubuntu 设置本次会话的样品目录。
 
 ```sh
 pet="$AUTHORIZED_SAMPLE_DIR/PET1407.DATA"
-.venv/bin/ghostxps inspect "$pet/../PET1407.vgp"
-.venv/bin/ghostxps inspect "$pet/C1s.VGD"
-.venv/bin/ghostxps survey "$pet/survey.VGD" --offset 4.8 --plot survey.png
+.venv-uv/bin/ghostxps inspect "$pet/../PET1407.vgp"
+.venv-uv/bin/ghostxps inspect "$pet/C1s.VGD"
+.venv-uv/bin/ghostxps survey "$pet/survey.VGD" --offset 4.8 --plot survey.png
 ```
 
 这里把这份教学谱原轴的 280.0 eV 指向 284.8 eV，用于演示人工确认校正。其他样品要独立选择参照。省略偏移保留原轴，给 0 撤销偏移。也可传 `--params '{"calibration":{"observed":280,"target":284.8}}'`。多文件各自指定 `offsets` 数组。总偏移相对于原轴，单位 eV。
@@ -34,7 +34,7 @@ pet="$AUTHORIZED_SAMPLE_DIR/PET1407.DATA"
 以下三峰示例使用 PET1407 采集的未平移结合能和 counts。不要直接套到其他谱。用标准输入传本次参数，程序不会保存模板。
 
 ```sh
-.venv/bin/ghostxps fit "$pet/C1s.VGD" --params - <<'JSON'
+.venv-uv/bin/ghostxps fit "$pet/C1s.VGD" --params - <<'JSON'
 {
   "region":[276,289], "mode":"both", "background":"shirley", "window":5,
   "peaks":[
@@ -57,7 +57,7 @@ JSON
 先 `survey`，再人工检查遗漏与干扰。候选只是能量匹配，不会直接参与定量。按选定的能量轴给定积分范围。下面的操作没有提供适用灵敏度因子，只输出净面积。
 
 ```sh
-.venv/bin/ghostxps quantify "$pet/survey.VGD" --offset 4.8 --params '{"window":2,"lines":[{"q":true,"element":"C","line":"1s","region":[278,294]},{"q":true,"element":"O","line":"1s","region":[525,540]}]}'
+.venv-uv/bin/ghostxps quantify "$pet/survey.VGD" --offset 4.8 --params '{"window":2,"lines":[{"q":true,"element":"C","line":"1s","region":[278,294]},{"q":true,"element":"O","line":"1s","region":[525,540]}]}'
 ```
 
 研究者可增删行、改元素及谱线或给排除项设 `q:false`。每元素选一个不重叠定量区。对所有 Q 项指定正数 `rsf`，顶层提供 `rsf_source`，说明适用于此次采集和信号的有效灵敏度因子与校正条件。使用者负责核实仪器透过率等修正已经计入。核对后用同样输入和参数加 `--confirm 上次结果中的confirmation`，才计算 100 × (净面积 / RSF) / Σ(净面积 / RSF)。程序核对本次内容，无法验证操作者身份。缺少条件一律不报原子百分比。

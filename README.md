@@ -11,5 +11,7 @@ GhostFamily 在同一仓库维护可独立运行的科研工具及其 SPS 插件
 
 - [架构与平台边界](docs/architecture/README.md)
 - [开发和新增插件](docs/development/README.md)
+- [P0–P6 验收记录](docs/validation/2026-12-29-p0-p6.md)
+- [交接索引](docs/handoffs/README.md)
 - [第三方许可](THIRD_PARTY.md)
 - [自有代码 MIT 许可](LICENSE)
