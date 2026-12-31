@@ -81,10 +81,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PEER: verification-ghostftir-${{ matrix.os }}
+          PEER_JOB: ghostftir / ${{ matrix.os }}
         run: |
           for attempt in {1..48}; do
             count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PEER" --jq .total_count)
             if [ "$count" = 1 ]; then exit 0; fi
+            if [ $((attempt % 6)) = 1 ]; then
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+                --jq ".jobs[] | select(.name == \"$PEER_JOB\") | .conclusion // \"\"")
+              if [ "$status" = failure ] || [ "$status" = cancelled ]; then
+                echo "::error::Both XPS archives passed. Paired verification blocked by $PEER_JOB."
+                exit 1
+              fi
+            fi
             sleep 5
           done
           echo "Missing peer for this platform" >&2

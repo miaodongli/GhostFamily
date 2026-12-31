@@ -10,7 +10,7 @@ import numpy as np
 from ghostftir import __version__
 from ghostftir.application import run_job, _compare
 from ghostftir.core import AnalysisError, Spectrum
-from ghostftir.export import export
+from ghostftir.export import export_bytes
 from ghostftir.readers import read_spectra
 
 
@@ -131,10 +131,8 @@ def execute(request):
         fmt = p["format"]
         if fmt not in ("png", "csv", "xlsx"):
             raise AnalysisError("invalid_export", "可导出 PNG、CSV 或 XLSX。")
-        output = Path("result."+fmt)
         options = {"view": p["view"], "region": p.get("region")} if fmt == "png" else {"table": p["table"]}
-        export(out, output, **options)
-        return {"content": base64.b64encode(output.read_bytes()).decode("ascii")}
+        return {"content": base64.b64encode(export_bytes(out, fmt, **options)).decode("ascii")}
     raise AnalysisError("invalid_operation", "请使用 GhostFTIR 声明的操作。")
 
 
@@ -145,7 +143,10 @@ def main():
         payload = json.dumps(result, allow_nan=False, default=encode, separators=(",", ":"))
     except AnalysisError as exc:
         payload = json.dumps({"error": exc.message, "code": exc.code})
-    except (OSError, ValueError, TypeError, KeyError, IndexError, ArithmeticError):
+    except OSError as exc:
+        payload = json.dumps({"error": "作业文件读写失败，请核对输入和输出。", "code": "job_io",
+                              "errno": exc.errno})
+    except (ValueError, TypeError, KeyError, IndexError, ArithmeticError):
         payload = json.dumps({"error": "数据、配置或输出无效，请核对参数及输入格式。"})
     Path("response.json").write_text(payload, encoding="utf-8")
 

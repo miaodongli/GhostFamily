@@ -76,8 +76,9 @@ static int locate(void) {
 #else
     /* The Linux SPS mount namespace has no /proc or ld.so cache. */
     const char *raw = (const char *)getauxval(AT_EXECFN);
+    if (!raw) return 0;
 #endif
-    if (!raw || !realpath(raw, resolved) || !strrchr(resolved, '/')) return 0;
+    if (!realpath(raw, resolved) || !strrchr(resolved, '/')) return 0;
     size_t n = (size_t)(strrchr(resolved, '/') - resolved + 1);
     if (n + sizeof(LIB) > CAP) return 0;
     memcpy(lib, resolved, n);

@@ -85,7 +85,9 @@ def verify(ctx):
     for fmt in ["png", "csv", "xlsx"]:
         params = {"samples": [{"raw": raw, "analysis": peaks}], "format": fmt,
                   "table": "peaks", "view": "raw"}
-        data = base64.b64decode(ctx.worker({"operation": "export", "params": params})["content"])
+        reply = ctx.worker({"operation": "export", "params": params})
+        assert "content" in reply, (fmt, reply.get("code", "invalid_export_response"), reply.get("errno"))
+        data = base64.b64decode(reply["content"], validate=True)
         if fmt == "xlsx":
             with zipfile.ZipFile(BytesIO(data)) as z:
                 assert z.testzip() is None and b"1738" in z.read("xl/worksheets/sheet1.xml")

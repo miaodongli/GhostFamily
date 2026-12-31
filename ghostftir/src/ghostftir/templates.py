@@ -48,6 +48,26 @@ def _excel_cell(value):
     return value
 
 
+def write_rows(stream, suffix, rows):
+    """Write prevalidated rows to a CSV text stream or an XLSX binary stream."""
+    if suffix == ".csv":
+        writer = csv.DictWriter(stream, fieldnames=_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+        return
+    from openpyxl import Workbook
+    book = Workbook()
+    try:
+        sheet = book.active
+        sheet.title = "fit"
+        sheet.append(list(_COLUMNS))
+        for row in rows:
+            sheet.append([_excel_cell(row[key]) for key in _COLUMNS])
+        book.save(stream)
+    finally:
+        book.close()
+
+
 def write_template(path, config: dict, *, overwrite: bool = False) -> None:
     """Install a completed file atomically, never replacing a file by default."""
     path = Path(path)
@@ -57,24 +77,9 @@ def write_template(path, config: dict, *, overwrite: bool = False) -> None:
     try:
         with tempfile.NamedTemporaryFile(dir=path.parent, suffix=suffix, delete=False) as file:
             tmp = Path(file.name)
-        if suffix == ".csv":
-            with tmp.open("w", newline="", encoding="utf-8-sig") as out:
-                writer = csv.DictWriter(out, fieldnames=_COLUMNS)
-                writer.writeheader()
-                writer.writerows(rows)
-        else:
-            from openpyxl import Workbook
-
-            book = Workbook()
-            try:
-                sheet = book.active
-                sheet.title = "fit"
-                sheet.append(list(_COLUMNS))
-                for row in rows:
-                    sheet.append([_excel_cell(row[key]) for key in _COLUMNS])
-                book.save(tmp)
-            finally:
-                book.close()
+        with (tmp.open("w", newline="", encoding="utf-8-sig") if suffix == ".csv"
+              else tmp.open("wb")) as stream:
+            write_rows(stream, suffix, rows)
         if overwrite:
             os.replace(tmp, path)
         else:

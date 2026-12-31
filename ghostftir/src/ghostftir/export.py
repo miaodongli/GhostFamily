@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 from contextlib import contextmanager
+from io import BytesIO, StringIO
 import json
 from .host import publish_new
 from pathlib import Path
@@ -133,6 +134,13 @@ def _value(value):
 
 
 def _write(path, table, factory):
+    suffix = path.suffix.lower()
+    with (path.open("w", encoding="utf-8-sig", newline="") if suffix == ".csv"
+          else path.open("wb")) as stream:
+        _write_stream(stream, suffix, table, factory)
+
+
+def _write_stream(stream, suffix, table, factory):
     columns = {}
     count = 0
     for record in factory():
@@ -143,11 +151,10 @@ def _write(path, table, factory):
     def rows():
         for record in factory():
             yield [_value(record.get(k)) for k in columns]
-    if path.suffix.lower() == ".csv":
-        with path.open("w", encoding="utf-8-sig", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(columns)
-            writer.writerows(rows())
+    if suffix == ".csv":
+        writer = csv.writer(stream)
+        writer.writerow(columns)
+        writer.writerows(rows())
     else:
         from openpyxl import Workbook
         if count > 1048575 or len(columns) > 16384:
@@ -161,7 +168,7 @@ def _write(path, table, factory):
                 if any(isinstance(v, str) and len(v) > 32767 for v in row):
                     raise AnalysisError("excel_limit", "单元格过长，请选择 CSV")
                 sheet.append(row)
-            book.save(path)
+            book.save(stream)
         finally:
             book.close()
 
@@ -181,3 +188,22 @@ def export(out, path, *, table=None, samples=None, step=None, **options):
             _write(tmp, table, lambda: records(out, table, samples=samples, step=step))
     else:
         raise AnalysisError("invalid_export", "请指定 PNG，或为 CSV、XLSX 选择数值表")
+
+
+def export_bytes(out, fmt, *, table=None, **options):
+    """Serialize a worker result. Only the host chooses and publishes the destination."""
+    if fmt == "png" and table is None:
+        with BytesIO() as buffer:
+            render(out, buffer, **options)
+            return buffer.getvalue()
+    if fmt not in ("csv", "xlsx") or table not in TABLES:
+        raise AnalysisError("invalid_export", "请指定 PNG，或为 CSV、XLSX 选择数值表")
+    with (StringIO(newline="") if fmt == "csv" else BytesIO()) as buffer:
+        if table == "template":
+            from .templates import template_rows, write_rows
+            config = _single(out["samples"], "fit")["fit"]["config"]
+            write_rows(buffer, "." + fmt, template_rows(config))
+        else:
+            _write_stream(buffer, "." + fmt, table, lambda: records(out, table))
+        data = buffer.getvalue()
+        return data.encode("utf-8-sig") if fmt == "csv" else data

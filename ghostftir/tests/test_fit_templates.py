@@ -8,6 +8,7 @@ from openpyxl import load_workbook
 from ghostftir.core import AnalysisError, Spectrum
 from ghostftir.fitting import fit_spectrum, normalize_config
 from ghostftir.templates import read_template, template_rows, write_template
+from ghostftir.export import export_bytes
 
 
 @pytest.fixture
@@ -21,6 +22,14 @@ def config():
              "bounds": {"center": [1440., 1480.], "fwhm": [8, None]}},
         ],
     }
+
+
+@pytest.mark.parametrize("fmt", ["xlsx", "csv"])
+def test_worker_template_payload_roundtrip(fmt, config, tmp_path):
+    out = {"samples": {"A": {"fit": {"config": config}}}}
+    target = tmp_path / f"conditions.{fmt}"
+    target.write_bytes(export_bytes(out, fmt, table="template"))
+    assert read_template(target) == normalize_config(config)
 
 
 @pytest.mark.parametrize("suffix", [".xlsx", ".csv"])

@@ -159,8 +159,11 @@ def check_lifecycle(root, work, build, sandbox):
                 (job / "foreign_job_module.py").write_text("raise AssertionError()", encoding="utf-8")
                 if action == "runtime":
                     subprocess.run(cmd, cwd=job, env=env, check=True, timeout=60)
-                    check(response(job) == {"engine": build["engine"], "packages": packages,
-                                            "python": build["python"].split("+")[0]}, "包内运行时与锁不符")
+                    runtime = response(job)
+                    link = runtime.pop("jobHardLink")
+                    print("Private job link probe", link, flush=True)
+                    check(runtime == {"engine": build["engine"], "packages": packages,
+                                      "python": build["python"].split("+")[0]}, "包内运行时与锁不符")
                     continue
                 with process(job, cmd, env) as child:
                     if action == "wait":
@@ -179,7 +182,7 @@ def check_lifecycle(root, work, build, sandbox):
                     check(not (job / "response.json").exists(), "错误退出却有响应")
             check(not job.parent.exists(), "作业目录未清理")
     return {"isolatedImports": "passed", "missingRuntime": "passed",
-            "abnormalExit": "passed", "timeout": "passed"}
+            "abnormalExit": "passed", "timeout": "passed", "jobHardLink": link}
 
 
 class NativeTrial:

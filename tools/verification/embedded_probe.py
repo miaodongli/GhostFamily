@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 
 request = json.loads(Path("request.json").read_bytes())
@@ -40,6 +41,20 @@ for module in list(sys.modules.values()):
         assert Path(location).resolve().is_relative_to(root), module.__name__
 assert not any(d.name.lower() in {"pip", "uv", "pytest", "setuptools", "wheel", "ruff", "ziglang"}
                for d in md.distributions())
+def link_capability():
+    # Reproduce the old file-publication step only in this synthetic job.
+    # No link to an installed file or any path outside the job is attempted.
+    with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
+        source = Path(tmp) / "closed.tmp"
+        source.write_bytes(b"sample")
+        try:
+            os.link(source, Path(tmp) / "result.png")
+        except OSError as err:
+            return {"available": False, "errno": err.errno}
+        return {"available": True}
+
+
 result = {"engine": plugin.__version__, "python": sys.version.split()[0],
+          "jobHardLink": link_capability(),
           "packages": {item: md.version(item) for item in request["params"]["packages"]}}
 Path("response.json").write_text(json.dumps(result), encoding="utf-8")

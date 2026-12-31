@@ -1,4 +1,6 @@
 """跨平台 CLI 的隔离、竞争写入以及纯合成回归。"""
+import base64
+from io import BytesIO
 import os
 from pathlib import Path
 import runpy
@@ -22,6 +24,37 @@ def test_publish_race_does_not_replace(tmp_path):
             target.write_bytes(b"already here")
     assert target.read_bytes() == b"already here"
     assert list(tmp_path.iterdir()) == [target]
+
+
+@pytest.mark.parametrize("fmt", ["png", "csv", "xlsx"])
+def test_worker_returns_bytes_without_publishing_files(monkeypatch, tmp_path, fmt):
+    # The SPS response is a byte payload. File publication belongs to the host.
+    worker = runpy.run_path(str(Path(__file__).resolve().parents[1] / "sps-plugin/runner.py"))
+    monkeypatch.chdir(tmp_path)
+    calls = []
+
+    def denied(*args):
+        calls.append(True)
+        raise PermissionError("No hard links")
+
+    monkeypatch.setattr("ghostftir.export.publish_new", denied)
+    raw = {"id": "A", "unit": "absorbance", "x": list(range(400, 800)),
+           "y": [0.1] * 400}
+    request = {"operation": "export", "params": {"format": fmt, "table": "raw",
+                                                  "view": "raw", "samples": [{"raw": raw}]}}
+    payload = base64.b64decode(worker["execute"](request)["content"], validate=True)
+    assert not calls and not list(tmp_path.iterdir())
+    if fmt == "csv":
+        assert payload.startswith(b"\xef\xbb\xbf") and b"wavenumber_cm-1" in payload
+    elif fmt == "xlsx":
+        from openpyxl import load_workbook
+        book = load_workbook(BytesIO(payload), read_only=True)
+        try:
+            assert book.sheetnames == ["raw"] and len(list(book.active.values)) == 401
+        finally:
+            book.close()
+    else:
+        assert payload.startswith(b"\x89PNG") and b"IEND" in payload[-12:]
 
 
 def test_reject_untrusted_task_root(tmp_path, monkeypatch):
