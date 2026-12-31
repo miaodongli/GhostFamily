@@ -123,7 +123,9 @@ node ghostxps/sps-plugin/local-gui.mjs
 
 ## 验证与开发
 
-[GhostFTIR](https://github.com/miaodongli/GhostFamily/actions/runs/52494477326) 和 [GhostXPS](https://github.com/miaodongli/GhostFamily/actions/runs/52494518265) 的三平台测试覆盖独立运行包、命令行、图形界面和合成光谱计算。SPS v1 插件包目前面向 Linux x64，尚未在真实宿主中联合验收。[查看完整测试记录](docs/validation/2026-12-29-p0-p6.md)
+上方下载的是[已验证的独立预发布包](docs/validation/2026-12-29-p0-p6.md)。需要在 Specelys 里使用时，请等待 SPS 插件包发布。独立应用压缩包无法直接导入 SPS。
+
+当前源码将两个工具分别构建为 Linux x64、Windows x64、macOS arm64 的 SPS v1 完整候选包。每份自带界面、计算资源和原生 `run` 入口。真实 SPS 安装版联合验收仍待进行。[查看插件侧验证和已知限制](docs/validation/2026-12-31-p7-1.md)
 
 GhostFTIR 和 GhostXPS 共用构建工具，各自维护计算引擎、测试和 `uv.lock`。示例中的 `--locked` 使用各自锁定的依赖版本，`--isolated` 让命令在临时环境中运行。
 

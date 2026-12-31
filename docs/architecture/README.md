@@ -37,7 +37,8 @@ GhostFamily/
 │   └── release/build.toml
 ├── ghostxps/                    相同边界，各有实现和参考资源
 ├── tools/
-│   ├── packaging/               独立 uv 项目，按声明选 v1_0_0 等构建器
+│   ├── launcher/                可单独锁定的 CPython 嵌入启动器
+│   ├── packaging/               独立 uv 项目，按声明选择版本化构建器
 │   └── verification/            单插件验证、隔离实验和审计
 ├── licenses/  LICENSE  THIRD_PARTY.md
 └── docs/                        架构、开发与验证报告
@@ -53,9 +54,11 @@ flowchart TD
     E --> F
     I[按目标校验的 CPython 与 wheel] --> F
     F --> G[完整独立包]
-    F --> H[Linux SPS v1 完整包]
+    B --> T[锁定的原生启动器源码]
+    T --> F
+    F --> H[各平台的 SPS v1 完整包]
     G --> J[本机 CLI 和现有独立 GUI]
-    H --> K[只读插件目录与单独任务目录的实验]
+    H --> K[原生入口、GUI 消息和独立作业测试]
     F --> L[构建记录和内容清单]
     L --> M[原生验收与重建摘要核对]
     G --> M
@@ -67,6 +70,22 @@ flowchart TD
 ```
 
 实线表示现有流程，虚线表示待接入的宿主分发流程。Actions 手动触发，只做构建与验证。发布时按工具选择通过验证的三个独立包，并为它们单独生成 `SHA256SUMS`。SPS 包不随这批独立包发布。
+
+## SPS 计算入口
+
+以 [SPS 协议快照 a338e87](https://github.com/miaodongli/Specelys/blob/a338e87678354be8b083b9045bb1c75371b47fd2/docs/architecture/protocol-v1.md) 为基线。两个插件各自在 `release/build.toml` 固定打包器和启动器版本。构建时取各自锁定的 CPython 头文件编译 [C 入口](../../tools/launcher/v1_0_0/main.c)。每份 SPS 归档都带自己的入口、CPython 动态库、标准库、专业依赖、引擎、资源、许可和内联 GUI。
+
+| 系统 | 包根的 `run` | 运行时如何定位 |
+| --- | --- | --- |
+| Linux x64 | ELF64 | 从 `AT_EXECFN` 解析自身位置。最小挂载布局中也能找到包内 `libpython3.11.so.1.0`。 |
+| Windows x64 | PE32+ AMD64 | 在一次性副本内改名为 `run.exe`。从模块路径定位 `python311.dll`，为扩展模块添加私有 DLL 目录。 |
+| macOS arm64 | ARM64 Mach-O | 从可执行文件路径定位 `libpython3.11.dylib`。启动后无需再执行另一个解释器。 |
+
+每次计算只有一个入口进程。启动器用 [CPython 隔离配置](https://docs.python.org/3.11/c-api/init_config.html#isolated-configuration)显式指定模块路径，关闭用户站点、自动站点初始化和字节码写入。[作业初始化](../../tools/launcher/v1_0_0/bootstrap.py) 将缓存和临时目录放在当前作业内，然后执行插件自己的 `runner.py`。它只接收宿主交付的 `request.json` 与 `input-N`，结果写入 `response.json`。进程退出后由调用方回收私有目录。Python 审计钩子拦截意外联网和调用外部程序，原生扩展的系统权限仍由宿主沙箱控制。
+
+FTIR 在自己的作业进程里清空 `mimetypes.knownfiles`，避免加载 XLSX 读写库时扫描包外系统配置。SPS 的 PNG、CSV 和 XLSX 导出通过内存传回内容，独立命令行继续在目标目录准备临时文件，写入成功后再提交。两种路径共用绘图和表格序列化逻辑。
+
+SPS 通过消息通道连接自包含的 `index.html`。独立包保留各自的命令行，XPS 独立界面另附本地服务。SPS 归档不携带这些启动脚本、Node 服务、第二个 Python 可执行文件或开发环境。两种产物的验收结果分别记录。
 
 ### 谁负责什么
 
@@ -80,8 +99,8 @@ flowchart TD
 
 ### 三类元数据
 
-- **市场目录** 将来按官方插件、用户选择的版本与平台返回可获取的资产。现有 Linux 目录只需 ID、名称、版本、描述、可选作者、大小和归档摘要。构建产生的 catalog.json 只供本地核对。
-- **构建与依赖清单** 位于包外。以 FTIR 为例，构建记录同时描述插件 1.0.1、引擎 0.2.0、linux-x64、cp311、锁、输入来源、工具与裁剪版本、内容清单和归档摘要。文件清单包含相对路径、类型、模式、大小和内容摘要。验收回执引用同一提交和归档摘要。正式分发前还须约定可信签名和验证策略。摘要本身不能证明发布者身份。
+- **市场目录** 将来按官方插件、用户选择的版本与平台返回可获取的资产。每个平台的本机目录只需 ID、名称、版本、描述、可选作者、大小和归档摘要。构建产生的 catalog.json 只供本地核对。
+- **构建与依赖清单** 位于包外。以 FTIR 为例，构建记录同时描述插件 1.0.2、引擎 0.2.0、linux-x64、cp311、锁、输入来源、工具与裁剪版本、内容清单和归档摘要。文件清单包含相对路径、类型、模式、大小和内容摘要。验收回执引用同一提交和归档摘要。正式分发前还须约定可信签名和验证策略。摘要本身不能证明发布者身份。
 - **包内 sps.json** 保持严格 v1 清单。宿主只需按协议查到界面和 worker。本轮没有加入 Python、wheel 或组件仓库专用字段。
 
 ### 避免一处升级影响其他插件
