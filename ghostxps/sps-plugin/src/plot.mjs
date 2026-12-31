@@ -153,7 +153,10 @@ function graph(row, other, kind, options) {
     const res = !!c && !small && layers.residual
     const top = lh / 2 + 6,
       end = H - 2.6 * lh - 8
-    const lower = res ? end - Math.max(lh * 2, Math.min((end - top) * 0.22, 70)) : end
+    // The lowest tick and the residual label are half a panel apart. Allow
+    // for fallback CJK glyphs whose SVG line box is taller than 1.4 em.
+    const separation = lh + Math.max(2, Math.ceil(font * 0.15))
+    const lower = res ? end - Math.max(separation * 2, Math.min((end - top) * 0.22, 70)) : end
     const yt = tickValues(min, max, Math.min(6, (lower - top) / (lh * 1.5)))
     const left = Math.min(
       W * 0.42,

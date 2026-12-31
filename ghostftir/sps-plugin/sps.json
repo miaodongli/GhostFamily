@@ -3,7 +3,7 @@
   "name": "GhostFTIR",
   "description": "导入红外光谱，叠图、基线处理、多尺度寻峰、样品比较、积分和分峰拟合。",
   "author": "GhostFamily",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "protocol": {
     "min": 1,
     "max": 1

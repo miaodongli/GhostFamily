@@ -1,5 +1,0 @@
-#!/bin/sh
-set -eu
-cd /job
-export HOME=/job TMPDIR=/job MPLBACKEND=Agg MPLCONFIGDIR=/job/mpl OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-exec /plugin/python/bin/python3.11 -I -B /plugin/runner.py

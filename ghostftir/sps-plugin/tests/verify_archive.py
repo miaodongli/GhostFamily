@@ -1,4 +1,4 @@
-"""Check only local plugin archives using a generated spectrum and no host installation."""
+"""Source smoke and historical 1.0.0/1.0.1 comparison. Current SPS packages use verify.py."""
 import base64
 import hashlib
 import io

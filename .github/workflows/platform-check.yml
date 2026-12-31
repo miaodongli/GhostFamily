@@ -11,12 +11,13 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   native:
     name: ${{ matrix.plugin }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -51,11 +52,12 @@ jobs:
         run: node tools/verification/native.mjs ${{ matrix.plugin }} ${{ matrix.os }}
       - name: Check packaging and rejection rules
         run: uv run --locked --directory tools/packaging python -B test_packages.py
-      - name: Build candidate from verified inputs, unpack and run native checks
+      - name: Build and verify both offline archives via their real entry points
         run: >-
           uv run --locked --directory tools/packaging python -B candidates.py
-          ../../${{ matrix.plugin }} --variant both --fetch --verify --gui --dest ../../artifacts
-      - name: Retain only the candidate manifests and synthetic checks
+          ../../${{ matrix.plugin }} --variant both --fetch --verify --gui
+          ${{ inputs.plugin == 'all' && '--pair-fixture' || '' }} --dest ../../artifacts
+      - name: Retain complete candidates and synthetic reports for one day
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verification-${{ matrix.plugin }}-${{ matrix.os }}
@@ -64,5 +66,45 @@ jobs:
             artifacts/*/files.json
             artifacts/*/verification.json
             artifacts/*/SHA256SUMS
+            artifacts/sps/catalog.json
+            artifacts/sps/*.tar.gz
+            artifacts/standalone/*.tar.gz
+            artifacts/standalone/*.zip
+            artifacts/test-only/import.json
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      # Only after both independent builds. A single-plugin run never retrieves a peer.
+      - name: Locate the FTIR candidate from the same run
+        if: inputs.plugin == 'all' && matrix.plugin == 'ghostxps'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEER: verification-ghostftir-${{ matrix.os }}
+        run: |
+          for attempt in {1..48}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PEER" --jq .total_count)
+            if [ "$count" = 1 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "Missing peer for this platform" >&2
+          exit 1
+      - name: Unpack the independent peer outside the build
+        if: inputs.plugin == 'all' && matrix.plugin == 'ghostxps'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: verification-ghostftir-${{ matrix.os }}
+          path: peer
+      - name: Check concurrent success, failure and cancellation in both directions
+        if: inputs.plugin == 'all' && matrix.plugin == 'ghostxps'
+        run: >-
+          uv run --locked --directory tools/packaging python -B pair.py
+          ../../peer ../../artifacts --revision ${{ github.sha }} --output ../../concurrency.json
+      - name: Retain paired verification
+        if: inputs.plugin == 'all' && matrix.plugin == 'ghostxps'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: concurrency-${{ matrix.os }}
+          path: concurrency.json
           retention-days: 1
           if-no-files-found: error

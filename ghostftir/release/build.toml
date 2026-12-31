@@ -1,5 +1,7 @@
 schema = 1
-packager = "1.0.0"
+packager = "1.1.0"
+launcher = "1.0.0"
+sps_omit_modules = ["cli"]
 id = "ghostftir"
 engine = "0.2.0"
 python = "3.11.15+20260728"

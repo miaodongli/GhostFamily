@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 import zipfile
 
+from candidates import check_report
 from verify import read_candidate
 from v1_0_0.tree import check
 
-IDENTITY = ("revision", "plugin", "variant", "target", "sha256", "treeSha256")
 METADATA = ("build.json", "files.json", "SHA256SUMS")
 
 
@@ -27,7 +27,9 @@ def compare(packages, reports, *, record=False):
     for report in sorted(reports.glob("verification-*.zip")):
         with zipfile.ZipFile(report) as archive:
             names = archive.namelist()
-            check(len(names) == len(set(names)) and sum(f.file_size for f in archive.infolist())
+            # 旧报告只有元数据。新报告还包含两份压缩包，不在此处解包或执行。
+            meta = [f for f in archive.infolist() if not f.filename.endswith((".tar.gz", ".zip"))]
+            check(len(names) == len(set(names)) and sum(f.file_size for f in meta)
                   <= 32 << 20, "重复或超出限额的验收报告")
             for name in names:
                 if name not in {"sps/build.json", "standalone/build.json"}:
@@ -42,10 +44,10 @@ def compare(packages, reports, *, record=False):
                           f"{key} 重建结果不一致 {item}")
                 data = archive.read(prefix + "verification.json")
                 verify = json.loads(data)
-                check(all(verify[k] == build[k] for k in IDENTITY), "验收回执与产物不匹配")
-                check(verify["native"] == "passed" and verify["synthetic"], "缺失原生验收")
-                if key[-1] == "standalone":
-                    check(verify["gui"] == "passed", "缺少 GUI 验收")
+                check_report(build, verify, gui=key[-1] == "standalone" or bool(build.get("launcher")))
+                if build.get("launcher"):
+                    check(archive.read(prefix + "catalog.json") == (folder / "catalog.json").read_bytes(),
+                          "目录元数据不匹配")
                 results[key] = data
     check(local.keys() == results.keys(), f"缺少验收报告 {local.keys() - results.keys()}")
     for key, (folder, build) in local.items():

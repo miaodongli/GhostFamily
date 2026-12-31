@@ -1,0 +1,45 @@
+"""仅供临时副本替换 runner.py 的测试探针，不进入任何发行包。"""
+import importlib
+import importlib.metadata as md
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+request = json.loads(Path("request.json").read_bytes())
+if request["operation"] == "crash":
+    raise SystemExit(37)
+if request["operation"] == "wait":
+    Path("ready").touch()
+    time.sleep(120)
+    raise SystemExit(38)
+
+root = Path(__file__).resolve().parent
+prefix = root / "python"
+assert sys.flags.isolated and sys.flags.ignore_environment and sys.flags.no_site
+assert sys.flags.no_user_site and sys.dont_write_bytecode and sys.flags.utf8_mode
+assert Path(sys.executable).resolve().parent == root
+assert Path(sys.prefix) == Path(sys.base_prefix) == prefix
+assert all(Path(p).resolve().is_relative_to(prefix) for p in sys.path)
+assert all(Path(os.environ[k]).is_relative_to(Path.cwd()) for k in ("HOME", "MPLCONFIGDIR", "TMPDIR"))
+assert os.environ["MPLBACKEND"] == "Agg"
+assert os.environ["OPENBLAS_NUM_THREADS"] == os.environ["OMP_NUM_THREADS"] == "1"
+assert importlib.util.find_spec("foreign_job_module") is None
+for event in ("socket.connect", "subprocess.Popen"):
+    try:
+        sys.audit(event)
+    except OSError:
+        continue
+    raise AssertionError(event)
+plugin = importlib.import_module(request["params"]["plugin"])
+for module in ("numpy", "scipy.optimize", "matplotlib"):
+    importlib.import_module(module)
+for module in list(sys.modules.values()):
+    if location := getattr(module, "__file__", None):
+        assert Path(location).resolve().is_relative_to(root), module.__name__
+assert not any(d.name.lower() in {"pip", "uv", "pytest", "setuptools", "wheel", "ruff", "ziglang"}
+               for d in md.distributions())
+result = {"engine": plugin.__version__, "python": sys.version.split()[0],
+          "packages": {item: md.version(item) for item in request["params"]["packages"]}}
+Path("response.json").write_text(json.dumps(result), encoding="utf-8")

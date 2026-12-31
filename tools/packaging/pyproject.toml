@@ -1,9 +1,12 @@
 [project]
 name = "ghostfamily-packaging"
-version = "1.0.0"
+version = "1.1.0"
 description = "Build and verify isolated GhostFamily candidates"
 requires-python = ">=3.11"
-dependencies = ["packaging==26.4"]
+dependencies = [
+    "packaging==26.4",
+    "ziglang==0.14.1; sys_platform == 'win32' or sys_platform == 'linux'",
+]
 
 [tool.uv]
 package = false

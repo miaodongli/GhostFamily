@@ -14,6 +14,8 @@ import tempfile
 
 from v1_0_0.inputs import HOSTS, digest
 from v1_0_0.tree import check, check_archive, tree_id, safe
+from sps_worker import NativeTrial, check_lifecycle, readonly, validate_package
+from sps_contract import validate_inventory
 
 
 def read_candidate(directory):
@@ -27,6 +29,13 @@ def read_candidate(directory):
     check(digest(index) == build["manifestSha256"], "清单内容已变化")
     files = json.loads(index.read_bytes())
     check(tree_id(files) == build["treeSha256"], "内容树摘要不一致")
+    check(len(files) == build["entries"] and sum(row.get("size", 0) for row in files)
+          == build["unpackedBytes"], "候选大小与清单不一致")
+    if build.get("launcher"):
+        check(build["variant"] == "sps", "未知原生启动器")
+        validate_inventory(build, files)
+    elif build["variant"] == "sps":
+        check(build.get("toolVersion") == "1.0.0" and build["target"] == "linux-x64", "SPS 缺少原生启动器")
     return build, archive, files
 
 
@@ -140,10 +149,9 @@ assert not events, events
                                         str(self.root / "runner.py")], folder)
             elif self.standalone:
                 self.call("worker" + self.suffix, [], folder)
-            elif self.isolate:
-                self.call("run", [], folder)
             else:
-                self.call(self.python, ["-I", "-B", "-X", "utf8", str(self.root / "runner.py")], folder)
+                check(self.isolate, "旧版 SPS 脚本必须在 Linux 隔离挂载中验证")
+                self.call("run", [], folder)
             reply = json.loads((folder / "response.json").read_bytes())
             if "engine" in reply:
                 check(reply["engine"] == self.build["engine"], "worker 引擎版本不一致")
@@ -185,14 +193,30 @@ print(json.dumps([mods[0].__version__,{n:md.version(n) for n in sys.argv[2:]}]))
                   "Node 版本不一致")
 
 
-def exercise(package, build, project, sandboxed, work, mounts=None):
+def exercise(package, build, project, sandboxed, work, mounts=None, *, gui=False, pair_fixture=None):
     system, cpu, _ = HOSTS[build["target"]]
     check((sys.platform, platform.machine().lower()) == (system, cpu.lower()), "必须原生验收")
     check(build["plugin"] == project.name, "插件与验证器不匹配")
     check(not sandboxed or sys.platform == "linux", "仅 Linux 使用 bwrap")
+    test = project / "sps-plugin/tests/candidate.py"
+    if build["variant"] == "sps" and build.get("launcher"):
+        validate_package(package, build, project)
+        ctx = NativeTrial(package, work, build, sandbox if sandboxed else None)
+        lifecycle = check_lifecycle(package, work, build, ctx.sandbox)
+        suite = runpy.run_path(str(test))
+        with readonly(package):
+            suite["verify"](ctx)
+            if gui:
+                ctx.gui(suite["gui_case"](work), pair_fixture)
+        return {"plugin": build["plugin"], "target": build["target"], "variant": "sps",
+                "revision": build["revision"], "sha256": build["sha256"], "treeSha256": build["treeSha256"],
+                "native": "passed", "calls": ctx.calls, "synthetic": ctx.observations,
+                "entry": "run", "lifecycle": lifecycle, "gui": "passed" if gui else "not_tested",
+                "spsHost": "not_tested", "protocolBaseline": build["protocolBaseline"],
+                "network": "bwrap-unshare-all" if sandboxed else (
+                    "sandbox-exec deny network" if sys.platform == "darwin" else "python-audit")}
     ctx = Trial(package, work, build, sandboxed, mounts)
     ctx.check_runtime()
-    test = project / "sps-plugin/tests/candidate.py"
     runpy.run_path(str(test))["verify"](ctx)
     return {"plugin": build["plugin"], "target": build["target"], "variant": build["variant"],
             "revision": build["revision"], "sha256": build["sha256"], "treeSha256": build["treeSha256"],
@@ -203,15 +227,16 @@ def exercise(package, build, project, sandboxed, work, mounts=None):
                 else "python-audit-imports-and-workers")}
 
 
-def verify(directory, project, isolate, gui=False):
+def verify(directory, project, isolate, gui=False, pair_fixture=None):
+    check(__debug__, "验收不能停用断言")
     build, archive, files = read_candidate(directory)
     with tempfile.TemporaryDirectory(prefix="GF ") as tmp:
         target = Path(tmp) / "离线 包"
         check_archive(archive, files, target)
         work = Path(tmp) / "合成 任务"
         work.mkdir()
-        report = exercise(target, build, project, isolate, work)
-        if gui:
+        report = exercise(target, build, project, isolate, work, gui=gui, pair_fixture=pair_fixture)
+        if gui and build["variant"] == "standalone":
             script = Path(__file__).resolve().parents[1] / "verification/gui.py"
             env = dict(os.environ, GHOSTFAMILY_TEST_ROOT=str(target))
             subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", script, project.name],
@@ -225,7 +250,12 @@ def verify(directory, project, isolate, gui=False):
         check({p.relative_to(target).as_posix() for p in target.rglob("*")} ==
               {row["path"] for row in files}, "运行期间修改了离线包的目录树")
         for row in files:
+            path = target / row["path"]
+            check(not path.is_symlink(), "运行后发现链接")
+            if os.name != "nt":
+                check(path.stat().st_mode & 0o777 == row["mode"], "运行后权限发生变化")
             if row["type"] == "file":
+                check(path.stat().st_nlink == 1, "运行后发现多链接文件")
                 check(digest(target / row["path"]) == row["sha256"], "运行期间修改了离线包")
     (directory / "verification.json").write_bytes((json.dumps(report, indent=2) + "\n").encode())
     print("archive verified", report)
@@ -237,5 +267,6 @@ if __name__ == "__main__":
     p.add_argument("directory", type=Path)
     p.add_argument("--sandbox", action="store_true")
     p.add_argument("--gui", action="store_true")
+    p.add_argument("--pair-fixture", type=Path)
     args = p.parse_args()
-    verify(args.directory.resolve(), args.project.resolve(), args.sandbox, args.gui)
+    verify(args.directory.resolve(), args.project.resolve(), args.sandbox, args.gui, args.pair_fixture)

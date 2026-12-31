@@ -1,4 +1,4 @@
-"""SPS v1 worker for the local GhostFTIR engine. Run once in a private /job."""
+"""SPS v1 worker for the local GhostFTIR engine. The working directory is private to one job."""
 from __future__ import annotations
 
 import base64

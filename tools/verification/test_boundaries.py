@@ -53,8 +53,12 @@ class Boundaries(unittest.TestCase):
         for path, data in (
             ("some/input.vgd", b"instrument"), ("some/file.csv", b"data"),
             ("test.env", b"key"), (".venv/script.py", b""),
+            ("AGENTS.md", b""), ("ghostalpha/AGENTS.md", b""),
+            ("docs/handoffs/README.md", b""), ("tools/other.c", b""),
             ("example.py", b"ghp_" + b"x" * 31),
             ("app.ts", b"/home/" + b"somebody/key"),
         ):
             with self.subTest(path=path):
                 self.assertTrue(list(check(path, data)))
+        self.assertEqual([], list(check("tools/launcher/v1_0_0/main.c", b"int main(void){}")))
+        self.assertTrue(list(check("tools/launcher/v1_0_0/main.c", b"\0")))

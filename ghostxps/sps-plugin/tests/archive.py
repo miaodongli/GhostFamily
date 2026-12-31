@@ -1,4 +1,4 @@
-"""Independent release inspection and tests of the actual packaged worker."""
+"""Historical 0.1.0 archive only. For current native packages use tools/packaging/verify.py."""
 
 import hashlib
 import json
@@ -56,7 +56,10 @@ with tempfile.TemporaryDirectory(dir=dist / "verification") as stage:
     assert not any(p.is_symlink() for p in package.rglob("*"))
     assert (package / "sps.json").read_bytes() == (root / "sps.json").read_bytes()
     assert (package / "runner.py").read_bytes() == (root / "runner.py").read_bytes()
-    assert (package / "run").read_bytes() == (root / "run").read_bytes()
+    # The legacy shell entry is frozen in the P6 commit. Current packages compile run.
+    assert hashlib.sha256((package / "run").read_bytes()).hexdigest() == (
+        "2923b3a209da6beb2a847f481c70632b16d22f8d1f796ab5df4c39cf7408ad88"
+    )
     html = (package / "index.html").read_text()
     assert (
         html == (dist / "index.html").read_text()

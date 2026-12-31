@@ -1,7 +1,7 @@
 {
   "id": "ghostxps",
   "name": "GhostXPS",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "GhostFamily",
   "description": "XPS / X 射线光电子能谱。导入 VAMAS (.vms/.npl)、Avantage VGD/VGP，按 eV 分析 C 1s 等窄谱，分峰拟合、荷电校正、全谱候选与 RSF 定量。可在未保存工程上继续操作。",
   "protocol": {

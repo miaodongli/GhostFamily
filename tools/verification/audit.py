@@ -15,7 +15,7 @@ def git(*args):
 
 BAD_DIR = {
     "node_modules", "dist", ".validation", "build", ".gf-local", ".python",
-    "artifacts", "__pycache__", "manual", ".env", "private",
+    "artifacts", "__pycache__", "manual", ".env", "private", "handoffs",
 }
 TEXT = {".py", ".mjs", ".js", ".ts", ".tsx", ".css", ".md", ".toml", ".yml",
         ".lock", ".sh", ".json", ".ps1", ".cmd", ".yaml"}
@@ -32,9 +32,12 @@ DATA = re.compile(r"(?i)\.(?:vg[dp]|vms|npl|spa|spc|jdx|csv|xlsx?|pdf|png|bmp|zi
 
 def inspect(path, data):
     p = PurePosixPath(path)
-    if any(x in BAD_DIR or x.startswith((".venv", ".env")) for x in p.parts):
+    if p.name.casefold() == "agents.md" or any(
+        x.casefold() in BAD_DIR or x.startswith((".venv", ".env")) for x in p.parts
+    ):
         yield "private directory"
-    if DATA.search(p.name) or (p.suffix not in TEXT and p.name not in NAMES
+    launcher = p.parts[:2] == ("tools", "launcher") and p.suffix == ".c"
+    if DATA.search(p.name) or (p.suffix not in TEXT and p.name not in NAMES and not launcher
                                and not (p.parent == PurePosixPath("licenses") and p.suffix == ".txt")):
         yield "unknown file type"
     if p.suffix == ".json" and p.name not in {
