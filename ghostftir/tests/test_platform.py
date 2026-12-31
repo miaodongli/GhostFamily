@@ -1,6 +1,7 @@
 """跨平台 CLI 的隔离、竞争写入以及纯合成回归。"""
 import base64
 from io import BytesIO
+import json
 import os
 from pathlib import Path
 import runpy
@@ -65,6 +66,33 @@ def test_reject_untrusted_task_root(tmp_path, monkeypatch):
         path.chmod(0o755)
     with pytest.raises(AnalysisError, match="独占"):
         tasks.start()
+
+
+def test_worker_xlsx_ignores_visible_but_unreadable_mime_table(tmp_path):
+    # The macOS profile allows metadata queries even for files outside its read grant.
+    runner = Path(__file__).resolve().parents[1] / "sps-plugin/runner.py"
+    raw = {"id": "A", "unit": "absorbance", "x": list(range(400, 800)), "y": [0.1] * 400}
+    request = {"operation": "export", "params": {"format": "xlsx", "table": "raw",
+                                                  "samples": [{"raw": raw}]}}
+    (tmp_path / "request.json").write_text(json.dumps(request), encoding="utf-8")
+    (tmp_path / "mime.types").touch()
+    script = """
+import mimetypes, runpy, sys
+from pathlib import Path
+config = str(Path.cwd() / 'mime.types')
+mimetypes.knownfiles[:] = [config]
+restricted = []
+def deny(event, args):
+    if event == 'open' and args[0] == config:
+        restricted.append(True)
+        raise PermissionError(1, 'Unreadable system configuration')
+sys.addaudithook(deny)
+runpy.run_path(sys.argv[1], run_name='__main__')
+assert not restricted
+"""
+    subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", "-c", script, runner],
+                   cwd=tmp_path, check=True, timeout=30)
+    assert json.loads((tmp_path / "response.json").read_bytes())["content"]
 
 
 def test_another_process_cannot_recover_active_task(tmp_path, monkeypatch):

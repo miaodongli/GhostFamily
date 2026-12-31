@@ -152,4 +152,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # openpyxl constructs MimeTypes on import. CPython 3.11 probes knownfiles
+    # even on the first init([]). This one-shot worker needs no host MIME files.
+    import mimetypes
+    mimetypes.knownfiles.clear()
     main()

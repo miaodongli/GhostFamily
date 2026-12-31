@@ -16,6 +16,23 @@ if request["operation"] == "wait":
     time.sleep(120)
     raise SystemExit(38)
 
+
+def mime_access():
+    if sys.platform != "darwin":
+        return "not_applicable"
+    # Confirm which access the profile permits. No bytes or path names leave this test.
+    import mimetypes
+    visible = False
+    for filename in mimetypes.knownfiles:
+        if os.path.isfile(filename):
+            visible = True
+            try:
+                with open(filename, "rb"):
+                    pass
+            except OSError as err:
+                return {"visible": True, "readable": False, "errno": err.errno}
+    return {"visible": visible, "readable": visible}
+
 root = Path(__file__).resolve().parent
 prefix = root / "python"
 assert sys.flags.isolated and sys.flags.ignore_environment and sys.flags.no_site
@@ -56,5 +73,6 @@ def link_capability():
 
 result = {"engine": plugin.__version__, "python": sys.version.split()[0],
           "jobHardLink": link_capability(),
+          "systemMime": mime_access(),
           "packages": {item: md.version(item) for item in request["params"]["packages"]}}
 Path("response.json").write_text(json.dumps(result), encoding="utf-8")

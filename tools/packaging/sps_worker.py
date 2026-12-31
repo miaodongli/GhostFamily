@@ -161,7 +161,9 @@ def check_lifecycle(root, work, build, sandbox):
                     subprocess.run(cmd, cwd=job, env=env, check=True, timeout=60)
                     runtime = response(job)
                     link = runtime.pop("jobHardLink")
+                    mime = runtime.pop("systemMime")
                     print("Private job link probe", link, flush=True)
+                    print("System MIME metadata probe", mime, flush=True)
                     check(runtime == {"engine": build["engine"], "packages": packages,
                                       "python": build["python"].split("+")[0]}, "包内运行时与锁不符")
                     continue
@@ -182,7 +184,7 @@ def check_lifecycle(root, work, build, sandbox):
                     check(not (job / "response.json").exists(), "错误退出却有响应")
             check(not job.parent.exists(), "作业目录未清理")
     return {"isolatedImports": "passed", "missingRuntime": "passed",
-            "abnormalExit": "passed", "timeout": "passed", "jobHardLink": link}
+            "abnormalExit": "passed", "timeout": "passed", "jobHardLink": link, "systemMime": mime}
 
 
 class NativeTrial:
